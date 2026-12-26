@@ -3,7 +3,7 @@ from typing import Any
 
 import pytest
 
-from scripts.collect_watch import MARKER, TITLE, Stopped, keep, stopped
+from scripts.collect_watch import DRY_RUN_TITLE, MARKER, TITLE, Stopped, keep, stopped
 
 NOW = datetime.datetime(2026, 12, 26, 16, tzinfo=datetime.UTC)
 SINCE = Stopped(NOW - datetime.timedelta(hours=30), "No run has succeeded.")
@@ -59,6 +59,14 @@ def test_no_run_succeeding_for_a_day_is_stopped() -> None:
     idle = stopped([run(26, "success")], [], NOW)
     assert idle is not None
     assert idle.text.endswith("None has started since.")
+
+
+def test_successful_dry_run_does_not_hide_a_collect_outage() -> None:
+    dry = run(1, "success") | {"display_title": DRY_RUN_TITLE}
+    failure = run(6, "failure")
+    last_publish = run(30, "success")
+    assert stopped([dry, failure, last_publish], [], NOW) == stopped([failure, last_publish], [], NOW)
+    assert stopped([dry, failure, last_publish], [], NOW) is not None
 
 
 def test_a_pull_request_open_for_a_day_is_stopped_though_runs_succeed() -> None:

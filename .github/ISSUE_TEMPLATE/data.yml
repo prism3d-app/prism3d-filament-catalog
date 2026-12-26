@@ -1,0 +1,29 @@
+name: Catalog data correction or addition
+description: Report missing or incorrect filament data, a sheet link, or a source.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search existing issues and [ERRATA.md](https://github.com/prism3d-app/prism3d-filament-catalog/blob/main/ERRATA.md)
+        first. This issue is public. Link to public sources instead of attaching private files or full data sheets.
+  - type: input
+    id: filament
+    attributes:
+      label: Maker, product, and variant
+      description: Include the color, diameter, or catalog ID if relevant. For a new source, name the source instead.
+    validations:
+      required: true
+  - type: textarea
+    id: discrepancy
+    attributes:
+      label: What is missing or incorrect?
+      description: Give the current value or link, the expected one, and where you saw it.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Public source and evidence
+      description: Link to the maker's sheet or upstream entry. Include the page, table, unit and test conditions where relevant. For a new source, include the license.
+    validations:
+      required: true

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/prism3d-app/prism3d-filament-catalog/security/policy
+    about: Follow the private reporting process instead of opening a public issue.
+  - name: Prism3D application issue
+    url: https://github.com/prism3d-app/prism3d/issues/new/choose
+    about: Report problems in the Prism3D app itself, rather than in the catalog it reads.

@@ -1,8 +1,7 @@
 name: collect-watch
 # Keeps one issue while collect has stopped updating the catalog (scripts/collect_watch.py).
 on:
-  # Daily, at an hour that isn't on the hour, when GitHub's scheduler is busiest. On a GitHub runner, so it
-  # still says so when the aurora runners collect needs are down.
+  # Daily, at an hour that isn't on the hour, when GitHub's scheduler is busiest.
   schedule:
     - cron: "43 15 * * *"
   workflow_dispatch:

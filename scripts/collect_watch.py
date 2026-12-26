@@ -19,6 +19,7 @@ from typing import Any
 
 PATIENCE = datetime.timedelta(hours=24)
 TITLE = "Collect has stopped updating the catalog"
+DRY_RUN_TITLE = "collect (dry run)"  # The run-name in collect.yml.
 #: Who opens the issue. Anyone else's is never read or changed.
 AUTHOR = "github-actions[bot]"
 MARKER = "<!-- catalog-collect-watch -->"
@@ -64,6 +65,7 @@ def stopped(runs: list[dict[str, Any]], pulls: list[dict[str, Any]], now: dateti
         since = _at(oldest["created_at"])
         opened = f"Its pull request #{oldest['number']} has been open since {_day(since)}"
         return Stopped(since, f"{opened}, and no other is opened until it merges.")
+    runs = [run for run in runs if run.get("display_title") != DRY_RUN_TITLE]
     if not runs:
         return None
     good = next((at for at, run in enumerate(runs) if run["conclusion"] == "success"), None)
