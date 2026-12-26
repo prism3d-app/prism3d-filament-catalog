@@ -327,6 +327,7 @@ def main() -> None:
     parser.add_argument("--catalog", default=PATH, help="the catalog to read (default catalog.db)")
     parser.add_argument("--out", type=Path, help="the file to write the report to (default: print it)")
     parser.add_argument("--issues", metavar="OWNER/REPO", help="keep an issue of this repository for each finding")
+    parser.add_argument("--issue-author", metavar="LOGIN", help="also recognize issues written by this App")
     parser.add_argument("--look", action="store_true", help="look on the makers' pages for what the issues ask")
     parser.add_argument("--dry-run", action="store_true", help="say what --issues would do, and do none of it")
     args = parser.parse_args()
@@ -338,7 +339,9 @@ def main() -> None:
         findings, nothing = triage(committed.db)
         if args.issues:
             look = triage_look.Look(committed.db, ask=triage_model.LocalModel.of()) if args.look else None
-            changed, contexts = triage_issues.keep(findings, args.issues, args.dry_run, look=look)
+            changed, contexts = triage_issues.keep(
+                findings, args.issues, args.dry_run, look=look, issue_author=args.issue_author
+            )
     made = report(findings, nothing, changed, contexts)
     if args.out is None:
         sys.stdout.write(made)

@@ -1,0 +1,21 @@
+name: Catalog tooling bug or change
+description: Report a catalog tool bug or propose an improvement to the code or docs.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Do not include secrets, private files, or workshop data.
+        Use the data form for incorrect or missing catalog entries and the
+        [security policy](https://github.com/prism3d-app/prism3d-filament-catalog/security/policy) for vulnerabilities.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or proposed change
+      description: Describe the problem and what you expected. For a bug, give the shortest steps or command that reproduce it.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or environment
+      description: For bugs, give the catalog release or commit and any relevant runtime details.

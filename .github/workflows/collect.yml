@@ -1,6 +1,8 @@
 name: collect
+run-name: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run && 'collect (dry run)' || 'collect' }}
 # Collects the merged catalog into catalog.db and opens a pull request with the change. The pull
-# request merges itself once ci passes.
+# request merges itself once ci passes. Collection runs in this repository so required verification
+# can read the sheet cache without transferring source sheets or credentials across repositories.
 #
 # The branch and the pull request are the collect GitHub App's, not github-actions[bot]'s: a pull
 # request the bot opens starts its workflows only once a person approves them, and an App's starts
@@ -19,6 +21,10 @@ on:
   # sheets it does not fetch again from its cache.
   workflow_dispatch:
     inputs:
+      dry-run:
+        description: Collect and verify on this run without publishing a branch or pull request
+        type: boolean
+        default: true
       stale-days:
         description: Check a sheet again once it was last checked this many days ago
         type: number
@@ -36,13 +42,18 @@ permissions:
   contents: read
 jobs:
   collect:
-    # The aurora runners: collection fetches whole source archives, and it grows with every source.
-    runs-on: aurora-catalog
+    if: >-
+      github.repository == 'prism3d-app/prism3d-filament-catalog' &&
+      (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.dry-run))
+    runs-on: ubuntu-24.04
+    env:
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
     # The sheets take about a minute each at most (a minute's timeout, and the pause between them)
     # for the 40 a run fetches by default; the rest is minutes.
     timeout-minutes: 90
     steps:
       - id: app
+        if: env.DRY_RUN != 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.COLLECT_APP_CLIENT_ID }}
@@ -50,8 +61,8 @@ jobs:
       # The job pushes its collect branch as the App, so the checkout keeps the App's token.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          token: ${{ steps.app.outputs.token }}
-      - uses: ./.github/actions/setup-gh
+          token: ${{ steps.app.outputs.token || github.token }}
+          persist-credentials: ${{ env.DRY_RUN != 'true' }}
       # DoltLite takes the place of the sqlite3 module's library, which needs a Python that links
       # libsqlite3 dynamically: this one, not one uv downloads.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -68,6 +79,10 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           APP: ${{ steps.app.outputs.app-slug }}
         run: |
+          if [[ "$DRY_RUN" == true ]]; then
+            echo 'count=0' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           branches=$(gh pr list --state open --author "app/$APP" \
             --json headRefName,isCrossRepository \
             -q '.[] | select(.isCrossRepository | not) | select(.headRefName | startswith("collect/")) | .headRefName')
@@ -160,14 +175,21 @@ jobs:
           if [[ -n "$OPENSSL_LIB" ]]; then export LD_LIBRARY_PATH="$OPENSSL_LIB${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; fi
           STALE_DAYS=${STALE_DAYS:-30} SHEET_BUDGET=${SHEET_BUDGET:-40} STORE_BUDGET=${STORE_BUDGET:-8}
           [[ "$STALE_DAYS" =~ ^[0-9]+$ && "$SHEET_BUDGET" =~ ^[0-9]+$ && "$STORE_BUDGET" =~ ^[0-9]+$ ]] || { echo "stale-days, sheet-budget and store-budget must be whole numbers"; exit 1; }
-          uv run catalog-collect --stale-days "$STALE_DAYS" --sheet-budget "$SHEET_BUDGET" --store-budget "$STORE_BUDGET"
-      - if: steps.open.outputs.count == '0'
+          snapshot="$RUNNER_TEMP/collect-snapshots"
+          save=()
+          if [[ "$DRY_RUN" == true ]]; then save=(--save "$snapshot"); fi
+          uv run catalog-collect --stale-days "$STALE_DAYS" --sheet-budget "$SHEET_BUDGET" --store-budget "$STORE_BUDGET" "${save[@]}"
+          if [[ "$DRY_RUN" == true ]]; then
+            uv run catalog-verify "$snapshot/ofdb.json"
+            uv run catalog-errata --check
+          fi
+      - if: env.DRY_RUN != 'true' && steps.open.outputs.count == '0'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/sheets
           key: sheets-${{ hashFiles('catalog.db') }}
       - name: Open a pull request
-        if: steps.open.outputs.count == '0'
+        if: env.DRY_RUN != 'true' && steps.open.outputs.count == '0'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           APP: ${{ steps.app.outputs.app-slug }}
@@ -178,8 +200,8 @@ jobs:
           fi
           branch="collect/$(date -u +%Y-%m-%d)-${{ github.run_id }}"
           id=$(gh api "/users/$APP%5Bbot%5D" -q .id)
-          git config user.name "$APP[bot]"
-          git config user.email "$id+$APP[bot]@users.noreply.github.com"
+          git config user.name "${APP}[bot]"
+          git config user.email "${id}+${APP}[bot]@users.noreply.github.com"
           git switch -c "$branch"
           git add catalog.db ERRATA.md
           git commit -qm "Collect sources on $(date -u +%Y-%m-%d)"

@@ -4,6 +4,7 @@ import json
 import subprocess
 from collections.abc import Mapping
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -19,13 +20,15 @@ class GitHub:
         self.issues: list[dict[str, Any]] = []
         self.comments: list[tuple[int, str]] = []
         self.sent: list[tuple[str, str]] = []
+        self.author = AUTHOR
 
     def __call__(self, method: str, path: str, sent: dict[str, Any] | None) -> Any:
         self.sent.append((method, path))
         if sent is None:
-            return [dict(issue) for issue in self.issues]
+            creator = parse_qs(urlsplit(path).query)["creator"][0]
+            return [dict(issue) for issue in self.issues if issue["user"]["login"] == creator]
         if path == "repos/o/r/issues":
-            self.add(**sent)
+            self.add(**sent, author=self.author)
         elif path.endswith("/comments"):
             self.comments.append((int(path.split("/")[-2]), sent["body"]))
         else:
@@ -92,6 +95,20 @@ def test_an_open_issue_is_updated_in_place_and_keeps_its_ticks(github: GitHub) -
     # An item gone is no news.
     keep([finding(item("a"))], "o/r", api=github)
     assert len(github.comments) == 1
+
+
+def test_app_keeps_legacy_and_own_issues_but_not_copied_markers(github: GitHub) -> None:
+    keep([finding(item("a"))], "o/r", api=github)
+    github.author = "catalog-test[bot]"
+    github.add("Someone else's copy", github.issues[0]["body"], ["errata"], author="other")
+    findings = [finding(item("a"), item("b")), finding(item("c"), brand="c")]
+    keep(findings, "o/r", api=github, issue_author=github.author)
+
+    assert [issue["user"]["login"] for issue in github.issues] == [AUTHOR, "other", github.author]
+    assert "`b`" in github.issues[0]["body"]
+    assert "`b`" not in github.issues[1]["body"]
+    assert [number for number, _ in github.comments] == [1]
+    assert keep(findings, "o/r", api=github, issue_author=github.author)[0] == []
 
 
 def test_an_issue_with_nothing_left_is_closed(github: GitHub) -> None:

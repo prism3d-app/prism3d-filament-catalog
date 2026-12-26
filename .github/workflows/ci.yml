@@ -4,6 +4,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  # Fork PRs can restore the dependency cache but do not save it.
+  SAVE_UV_CACHE: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
 jobs:
   # Whether the pull request changes anything but the data a collect run writes (catalog.db and
   # ERRATA.md). A data-only pull request, as every collect pull request is, gets no coverage upload,
@@ -48,6 +51,8 @@ jobs:
         with:
           python-version: "3.14"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          save-cache: ${{ env.SAVE_UV_CACHE }}
       - run: uv sync --locked
       - run: uv run ruff format --check .
       - run: uv run ruff check .
@@ -64,7 +69,10 @@ jobs:
           retention-days: 1
   coverage:
     needs: [check, changes]
-    if: needs.changes.outputs.code == 'true'
+    # Forks measure coverage in check but don't mint an upload identity.
+    if: >-
+      needs.changes.outputs.code == 'true' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -100,8 +108,10 @@ jobs:
         with:
           python-version: "3.14"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          save-cache: ${{ env.SAVE_UV_CACHE }}
       - run: uv sync --locked
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/sheets
           key: sheets-${{ hashFiles('catalog.db') }}
@@ -123,6 +133,8 @@ jobs:
         with:
           python-version: "3.14"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          save-cache: ${{ env.SAVE_UV_CACHE }}
       - run: uv sync --locked
       # ERRATA.md is generated from catalog.db, never edited: a change whose ERRATA.md is not the
       # one its catalog.db makes fails, so the two never drift apart.

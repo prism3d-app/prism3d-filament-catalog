@@ -19,9 +19,10 @@ import datetime
 import json
 import re
 import subprocess
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
+from urllib.parse import quote
 
 from catalog.triage import ACTIONS, MOST_ITEMS, NO_CONTEXTS, Context, Finding, Item, body, line
 
@@ -29,7 +30,7 @@ from catalog.triage import ACTIONS, MOST_ITEMS, NO_CONTEXTS, Context, Finding, I
 #: is closed. More, as when some are reopened by hand, are all kept up to date.
 MOST_OPEN = 5
 LABEL = "errata"
-#: Who opens the workflow's issues. An issue of anyone else's is never read or changed.
+#: Who opened the workflow's issues before it moved to a catalog-scoped App.
 AUTHOR = "github-actions[bot]"
 
 #: Alone on its line, which the words an issue quotes of a page or a sheet never are.
@@ -113,11 +114,11 @@ class Change:
     lists: tuple[Finding, list[Item]] | None = None
 
 
-def issue_of(given: dict[str, Any]) -> Issue | None:
+def issue_of(given: dict[str, Any], authors: Collection[str] = (AUTHOR,)) -> Issue | None:
     """An issue as GitHub gives it, or ``None`` when it is not one of the workflow's."""
     text = (given["body"] or "").replace("\r\n", "\n")
     marker = _marker.search(text)
-    if "pull_request" in given or given["user"]["login"] != AUTHOR or marker is None:
+    if "pull_request" in given or given["user"]["login"] not in authors or marker is None:
         return None
     return Issue(
         number=given["number"],
@@ -291,12 +292,23 @@ def _today() -> str:
 
 
 def keep(
-    findings: list[Finding], repo: str, dry_run: bool = False, api: Api = gh, look: Look | None = None
+    findings: list[Finding],
+    repo: str,
+    dry_run: bool = False,
+    api: Api = gh,
+    look: Look | None = None,
+    *,
+    issue_author: str | None = None,
 ) -> tuple[list[str], dict[str, Context]]:
     """Brings the repository's issues up to date with the findings, and says what was done to each, with
     what is known of their items; with ``dry_run``, only what would be."""
-    given = api("GET", f"repos/{repo}/issues?state=all&creator={AUTHOR.replace('[', '%5B').replace(']', '%5D')}", None)
-    issues = sorted((issue for each in given if (issue := issue_of(each)) is not None), key=lambda each: each.number)
+    authors = (AUTHOR, issue_author) if issue_author and issue_author != AUTHOR else (AUTHOR,)
+    given = {
+        each["number"]: each
+        for author in authors
+        for each in api("GET", f"repos/{repo}/issues?state=all&creator={quote(author, safe='')}", None)
+    }
+    issues = [issue for _, each in sorted(given.items()) if (issue := issue_of(each, authors)) is not None]
     contexts = {at: context for issue in issues for at, context in issue.contexts.items()}
     changes = plan(findings, issues, contexts)
     if look is not None:

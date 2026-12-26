@@ -1,13 +1,15 @@
 # Prism3D filament catalog
 
-[![Codecov](https://codecov.io/gh/burdick-dev/prism3d-filament-catalog/graph/badge.svg?branch=main)](https://codecov.io/gh/burdick-dev/prism3d-filament-catalog)
-[![Semgrep](https://github.com/burdick-dev/prism3d-filament-catalog/actions/workflows/semgrep.yml/badge.svg)](https://github.com/burdick-dev/prism3d-filament-catalog/actions/workflows/semgrep.yml)
-[![repowise: Ask this codebase](https://api.repowise.dev/badge/wiki/burdick-dev/prism3d-filament-catalog.svg?label=ask)](https://repowise.dev/repo/burdick-dev/prism3d-filament-catalog?src=badge_ask)
+[![Codecov](https://codecov.io/gh/prism3d-app/prism3d-filament-catalog/graph/badge.svg?branch=main)](https://codecov.io/gh/prism3d-app/prism3d-filament-catalog)
+[![Semgrep](https://github.com/prism3d-app/prism3d-filament-catalog/actions/workflows/semgrep.yml/badge.svg)](https://github.com/prism3d-app/prism3d-filament-catalog/actions/workflows/semgrep.yml)
+[![repowise: Ask this codebase](https://api.repowise.dev/badge/wiki/prism3d-app/prism3d-filament-catalog.svg?label=ask)](https://repowise.dev/repo/prism3d-app/prism3d-filament-catalog?src=badge_ask)
 
-The filament catalog [Prism3D](https://github.com/burdick-dev/prism3d) reads: every brand, filament
+The filament catalog [Prism3D](https://github.com/prism3d-app/prism3d) reads: every brand, filament
 and color the open filament catalogs list, merged into one, with makers' own technical data sheets
 over them. Data sheets give what the open catalogs lack: print settings, density and test results
 such as tensile strength and heat deflection. Every value names the source it came from.
+
+[Contribute](CONTRIBUTING.md) · [Report a catalog issue](https://github.com/prism3d-app/prism3d-filament-catalog/issues/new/choose) · [Security](SECURITY.md)
 
 ## The data
 
@@ -27,7 +29,7 @@ squashed version as a delta of the one before, tens of kilobytes for a day's cha
 ### Sources
 
 Only openly licensed sources are used. When more than one has a value, the first listed here wins
-([ADR 0016](https://github.com/burdick-dev/prism3d/blob/main/docs/adr/0016-merged-filament-catalog.md)):
+([ADR 0016](https://github.com/prism3d-app/prism3d/blob/main/docs/adr/0016-merged-filament-catalog.md)):
 
 | Source | `sources` id | License | What is read |
 |---|---|---|---|
@@ -147,7 +149,7 @@ Most errata are held back on purpose. `uv run catalog-triage` sorts out the ones
 on, by fixed rules: a link to check, a suspect value to review, or a reader to improve. Each finding
 is one maker and one cause, under a key that does not change from run to run. A cause that is only a
 few of a maker's rows is listed apart, and what is held back on purpose is counted by reason, so a
-reason sorted wrongly shows. [triage.yml](.github/workflows/triage.yml) runs it each week and puts
+reason sorted wrongly shows. The private operations repository runs triage each week and puts
 the report in the run's summary. It changes neither the catalog nor any source.
 
 With `--issues` it also keeps one issue of this repository for each finding, labelled `errata`, as
@@ -433,7 +435,7 @@ its own day for every source and sheet it checked. The sheets a run that committ
 are due again the next day; sheets last checked on the same day are taken in an order that changes
 daily, so those days still spread over the whole set rather than fetching the same sheets again.
 
-`collect.yml` runs it every six hours on the aurora runners and opens a pull request, with `catalog.db` and ERRATA.md, that merges itself once `check`, `verify` and
+`collect.yml` runs it every six hours on GitHub-hosted runners in this repository and opens a pull request, with `catalog.db` and ERRATA.md, that merges itself once `check`, `verify` and
 `guard` pass. `guard` compares the rows main's `catalog.db` and the change's hold, by key, not their
 Dolt commits. It fails a change that removes a brand,
 filament or color (unless the color's id is now an alias, the filament's colors all went to other
@@ -443,13 +445,15 @@ above must still find one. An alias may become a color's own id, or follow its c
 has now. It warns, without failing, of sizes, store links, measurements, aliases or sources removed,
 and of entries a source stopped listing.
 
-Run by hand (`gh workflow run collect.yml -f stale-days=0 -f sheet-budget=400 -f store-budget=400`),
-`collect.yml` takes `stale-days`, `sheet-budget` and `store-budget`, so one run can fetch every sheet
-at once (a changed reader or a stricter check needs no such run), through the same pull request and checks as the daily run.
+Manual runs default to `dry-run`: they collect in the temporary runner checkout, verify the resulting
+catalog against the fetched snapshot, and open no PR. Explicitly set `dry-run=false` on `main` for
+an authorized publishing run. `stale-days`, `sheet-budget`, and `store-budget` control how much it
+fetches. A changed reader or a stricter check needs no manual run.
 Without `store-budget`, the store limit of 8 still applies. ELEGOO's store is asked 75 seconds apart,
 so its pages add about a minute and a quarter each, and at that pace a run may meet its 429s again.
 
 [collect-watch](.github/workflows/collect-watch.yml) checks daily that collect still updates the catalog.
+It does not count dry runs as successful collection.
 It opens one issue when no run has succeeded for a day, or a collect pull request has been open that
 long, and closes it once collect works again. Closed as **not planned**, the issue stays closed until
 collect has run and stopped again. A sheet that cannot be fetched or read fails no run: the weekly triage
@@ -531,10 +535,12 @@ uv run catalog-quotes                                # check values.toml's quote
 uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest
 ```
 
-[CI](.github/workflows/ci.yml) runs the catalog tests with coverage on pull requests and uploads the
-report to Codecov. [Main coverage](.github/workflows/main-coverage.yml) sends that report to Codecov
-and Repowise on pushes to `main`. Codecov targets at least 95% line coverage for the whole catalog
-and at least 95% for the lines a pull request adds or changes. To generate the report locally:
+[CI](.github/workflows/ci.yml) runs the catalog tests with coverage on pull requests. Same-repository
+PRs that change more than the generated data upload the report to Codecov.
+[Fork PRs](docs/contributor-ci.md) keep a CI artifact without uploading it to Codecov.
+[Main coverage](.github/workflows/main-coverage.yml) sends the report to Codecov and Repowise on
+pushes to `main`. Codecov targets at least 95% line coverage for the whole catalog and at least
+95% for the lines a pull request adds or changes. To generate the report locally:
 
 ```sh
 uv run --locked pytest --cov --cov-report=lcov:coverage.lcov
