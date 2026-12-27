@@ -53,6 +53,13 @@ def test_what_a_person_caught_before_is_held(held: dict[str, Any], text: str, wh
     assert why in str(clear.unclear_entry(held, text))
 
 
+@pytest.mark.parametrize("text", ["Print direction: flat", "Specimen Orientation: upright"])
+def test_a_temperature_needs_no_direction(text: str) -> None:
+    sent = entry("Vicat Softening Temperature ISO 306 °C 95", 95, "°C", property="vicat_softening", direction="unknown")
+    assert clear.unclear_entry(sent, text) is None
+    assert clear.unclear_entry({**sent, "source_quote": "Vicat ISO 306 °C 95*"}, text) == "its row has a footnote"
+
+
 def test_a_direction_the_sheet_gives_all_its_printed_pieces_is_kept() -> None:
     flat = "Infill: 100%\nSpecimen Orientation:  XY Flat"
     printed = entry("Tensile strength 40 MPa", 40, direction="unknown", specimen={"process": "printed"})
