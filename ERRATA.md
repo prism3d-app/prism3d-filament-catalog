@@ -10,7 +10,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 
 A filament with no color is not published, as a spool is matched to a color. It is published once a source lists one, so what is listed here is for that source: colors to add, or an entry to rename or merge.
 
-1367 values held back from 395 filaments' sheets: 56 failed a check, 14 doubted by its reader, 1297 excluded by a rule. 56 sheets held back whole, and 7 not fetched or read. 135 filaments with no colors.
+1367 values held back from 395 filaments' sheets: 56 failed a check, 14 doubted by its reader, 1297 excluded by a rule. 56 sheets held back whole, and 0 not fetched or read. 135 filaments with no colors.
 
 ## Summary
 
@@ -108,7 +108,7 @@ A filament with no color is not published, as a spool is matched to a color. It 
 | [Das Filament](#das-filament) | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | [Devil Design](#devil-design) | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
 | [Dremel](#dremel) | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
-| [ELEGOO](#elegoo) | 0 | 0 | 0 | 0 | 4 | 7 | 4 |
+| [ELEGOO](#elegoo) | 0 | 0 | 0 | 0 | 4 | 0 | 4 |
 | [Eryone](#eryone) | 86 | 6 | 0 | 80 | 1 | 0 | 0 |
 | [eSUN](#esun) | 42 | 2 | 0 | 40 | 0 | 0 | 1 |
 | [extrudr](#extrudr) | 31 | 3 | 0 | 28 | 0 | 0 | 0 |
@@ -4572,17 +4572,7 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 
 ## Sheets not fetched or read
 
-### ELEGOO
-
-| Filament | Sheet | Kind | Why |
-|---|---|---|---|
-| Galaxy PLA | <https://eu.elegoo.com/products/galaxy-pla-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/galaxy-pla-filament-1-75mm-colored-1kg on 2026-12-23 are kept |
-| PAHT-CF | <https://eu.elegoo.com/products/paht-cf-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/paht-cf-filament-1-75mm-colored-1kg on 2026-12-23 are kept |
-| PETG Translucent | <https://elegoo.com/products/petg-translucent> | `not_fetched` | not fetched: HTTP 429 after 3 tries (retry-after 60, cf-ray a6fd47bdef152041-ORD, x-request-id 9b04382b-b091-4d9e-890f-80b4b01bab5a-1798258692); its site is not asked again this run; the values read from https://elegoo.com/products/petg-translucent on 2026-12-18 are kept |
-| PLA Wood | <https://eu.elegoo.com/products/pla-wood> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/pla-wood on 2026-12-22 are kept |
-| PLA-CF | <https://elegoo.com/products/pla-cf-filament-1-75mm-black-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/pla-cf-filament-1-75mm-black-1kg on 2026-12-18 are kept |
-| Silk PLA | <https://eu.elegoo.com/products/elegoo-silk-pla-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/elegoo-silk-pla-filament-1-75mm-colored-1kg on 2026-12-23 are kept |
-| TPU 95A | <https://eu.elegoo.com/products/tpu-filament-1-75mm-colored-1kg> | `not_fetched` | not fetched: elegoo.com was busy earlier in this run; not asked again; the values read from https://eu.elegoo.com/products/tpu-filament-1-75mm-colored-1kg on 2026-12-23 are kept |
+None.
 
 ## Filaments with no colors
 
