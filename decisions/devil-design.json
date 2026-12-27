@@ -1,0 +1,38 @@
+[
+  {
+    "filament": "af9573a8-e248-5477-af8a-5bbb6c6b7574",
+    "name": "Galaxy PETG",
+    "url": "https://devildesign.com/download/PET-G_-_product_card.pdf",
+    "sha256": "7f2da7db1a38942576fb64fbf06218aba6b604f910f6ffb54ce0215484a5e8ab",
+    "covers": true,
+    "why": "The sheet lists Galaxy colors among those of its PET-G. It does not name green and red, which the database has too; that they are the same PET-G is inferred.",
+    "evidence": [
+      {
+        "url": "https://devildesign.com/download/PET-G_-_product_card.pdf",
+        "quote": "Galaxy Super Blue"
+      },
+      {
+        "url": "https://devildesign.com/download/PET-G_-_product_card.pdf",
+        "quote": "Galaxy Violet 4005"
+      },
+      {
+        "url": "https://devildesign.com/download/PET-G_-_product_card.pdf",
+        "quote": "Galaxy Black 8022"
+      }
+    ]
+  },
+  {
+    "filament": "6690cccf-370f-56f4-a896-f3afcf0b6911",
+    "name": "Glow PLA",
+    "url": "https://devildesign.com/download/PLA_-_product_card.pdf",
+    "sha256": "e0c9e73731cf1f08a8b95f2fdb759ce09a0f5c48c76a275c5f9bfd288d08c4da",
+    "covers": true,
+    "why": "The sheet lists Glow In The Dark Blue, the filament's only color, among those of its PLA.",
+    "evidence": [
+      {
+        "url": "https://devildesign.com/download/PLA_-_product_card.pdf",
+        "quote": "Glow In The Dark Blue 7036"
+      }
+    ]
+  }
+]

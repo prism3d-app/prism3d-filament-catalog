@@ -1,0 +1,20 @@
+[
+  {
+    "filament": "c363142b-eea9-54a5-ada4-86ce70321dcd",
+    "name": "PLA Matte Textura",
+    "url": "https://storage.googleapis.com/addnorth-com.appspot.com/imgix/assets/production/Textura_TDS_aqYE3N.pdf",
+    "sha256": "32a0b6d13337ada1aa0f6d16943b52bd27f3d64ae80871f51486ba9aeea35967",
+    "covers": true,
+    "why": "It is the maker's Textura, a matte PLA, under a longer name. The maker sells it in the four colors the database has.",
+    "evidence": [
+      {
+        "url": "https://storage.googleapis.com/addnorth-com.appspot.com/imgix/assets/production/Textura_TDS_aqYE3N.pdf",
+        "quote": "This extremely matte biobased material"
+      },
+      {
+        "url": "https://addnorth.com/product/Textura%E2%84%A2",
+        "quote": "Textura™ is a unique matte bio based PLA with plant fibers"
+      }
+    ]
+  }
+]
