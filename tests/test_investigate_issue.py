@@ -74,6 +74,35 @@ def test_a_link_settled_since_is_named_with_its_filament(facts: ModuleType, path
     assert "1 of the 1 the issue lists\n  PLA Basic (PLA, bambu-pla-basic)" in said
 
 
+@pytest.mark.parametrize("login", ["prism3d-catalog-triage[bot]", AUTHOR])
+def test_an_issue_of_either_login_of_triages_is_read(
+    facts: ModuleType, path: str, login: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with read_committed(path) as committed:
+        finding = triage.triage(committed.db)[0][0]
+    given = {"number": 7, "title": finding.title, "body": text_of(finding, list(finding.items.values()))}
+    given |= {"user": {"login": login}, "state": "open", "state_reason": None, "closed_at": None}
+    monkeypatch.setattr(facts, "github_issue", lambda repo, number: given)
+    monkeypatch.setattr("sys.argv", ["facts.py", "--catalog", path, "issue", "7"])
+    facts.main()
+    assert "9000 MPa is outside 1 to 400" in capsys.readouterr().out
+
+
+def test_an_issue_of_anyone_elses_is_not_read_as_triages(
+    facts: ModuleType, path: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    given = {
+        "number": 7,
+        "title": "t",
+        "body": "<!-- catalog-triage a/b/c 0123456789 -->",
+        "user": {"login": "someone"},
+    }
+    monkeypatch.setattr(facts, "github_issue", lambda repo, number: given)
+    monkeypatch.setattr("sys.argv", ["facts.py", "--catalog", path, "issue", "7"])
+    with pytest.raises(SystemExit, match="not an issue catalog-triage opened"):
+        facts.main()
+
+
 def test_a_page_gives_its_words_and_the_sheets_it_links(facts: ModuleType) -> None:
     again = "A sentence long enough to be one, which this store says for each color."
     page = f"""<!DOCTYPE html><html><title>Glow PETG</title><nav>Menu</nav><li>Canada</li><h1>Glow PETG</h1>
