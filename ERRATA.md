@@ -10,7 +10,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 
 A filament with no color is not published, as a spool is matched to a color. It is published once a source lists one, so what is listed here is for that source: colors to add, or an entry to rename or merge.
 
-1367 values held back from 395 filaments' sheets: 56 failed a check, 14 doubted by its reader, 1297 excluded by a rule. 56 sheets held back whole, and 0 not fetched or read. 135 filaments with no colors.
+1367 values held back from 395 filaments' sheets: 56 failed a check, 14 doubted by its reader, 1297 excluded by a rule. 53 sheets held back whole, and 0 not fetched or read. 135 filaments with no colors.
 
 ## Summary
 
@@ -95,7 +95,7 @@ A filament with no color is not published, as a spool is matched to a color. It 
 | [3DJAKE](#3djake) | 4 | 2 | 0 | 2 | 0 | 0 | 1 |
 | [3DPower](#3dpower) | 0 | 0 | 0 | 0 | 0 | 0 | 3 |
 | [3DXTech](#3dxtech) | 2 | 0 | 0 | 2 | 0 | 0 | 5 |
-| [Add-North](#add-north) | 1 | 1 | 0 | 0 | 2 | 0 | 0 |
+| [Add-North](#add-north) | 1 | 1 | 0 | 0 | 1 | 0 | 0 |
 | [American Filament](#american-filament) | 12 | 1 | 0 | 11 | 0 | 0 | 0 |
 | [Amolen](#amolen) | 2 | 0 | 0 | 2 | 0 | 0 | 4 |
 | [Anycubic](#anycubic) | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
@@ -106,7 +106,6 @@ A filament with no color is not published, as a spool is matched to a color. It 
 | [COEX 3D](#coex-3d) | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | [Dancyn 3D Prints](#dancyn-3d-prints) | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
 | [Das Filament](#das-filament) | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
-| [Devil Design](#devil-design) | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
 | [Dremel](#dremel) | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | [ELEGOO](#elegoo) | 0 | 0 | 0 | 0 | 4 | 0 | 4 |
 | [Eryone](#eryone) | 86 | 6 | 0 | 80 | 1 | 0 | 0 |
@@ -4405,7 +4404,6 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 | Filament | Sheet | Why |
 |---|---|---|
 | PETG Economy | <https://storage.googleapis.com/addnorth-com.appspot.com/imgix/assets/production/TDS_PETGv0_oY3Rem.pdf> | the sheet is for "PETG Flame retadant V0"; held back |
-| PLA Matte Textura | <https://storage.googleapis.com/addnorth-com.appspot.com/imgix/assets/production/Textura_TDS_aqYE3N.pdf> | the sheet is for "TEXTURA"; held back |
 
 ### Arianeplast
 
@@ -4424,13 +4422,6 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 | Filament | Sheet | Why |
 |---|---|---|
 | PLA Lite | <https://www.bigdipper.com.ar/File/hojas-de-datos/BL-A18-D0-1.75-1000-SPL.pdf> | not a template this reader knows; held back |
-
-### Devil Design
-
-| Filament | Sheet | Why |
-|---|---|---|
-| Galaxy PETG | <https://devildesign.com/download/PET-G_-_product_card.pdf> | the sheet is for "PET-G"; held back |
-| Glow PLA | <https://devildesign.com/download/PLA_-_product_card.pdf> | the sheet is for "PLA"; held back |
 
 ### ELEGOO
 
