@@ -37,6 +37,8 @@ _condition = re.compile(r"\d\s*°|mm/min|mm/s", re.IGNORECASE)
 _orientation = re.compile(r"orientation|print(?:ing)? direction|build direction", re.IGNORECASE)
 #: One that says it for all of them, as 3DXTech's "Specimen Orientation: XY Flat".
 _all_flat = re.compile(r"\bSpecimen Orientation:\s*X-?Y\b", re.IGNORECASE)
+#: The units of a result that is a temperature: a softening or a heat deflection.
+_DEGREES = ("°C", "°F")
 _edge = re.compile(r"\bX\s*[-‐–]?\s*Z\b|\bon[- ]edge\b", re.IGNORECASE)
 
 #: What a sheet calls each setting. One of another's words between a label and its number means the
@@ -83,13 +85,14 @@ def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
         return "the sheet names no standard, so Izod or Charpy is not said"
     if _condition.search(standard):
         return "a test condition is part of the standard's name"
-    if entry["direction"] == "unknown" and _orientation.search(text):
+    # A temperature goes without one, as the database has nearly all of its own: sheets rarely give it.
+    if entry["direction"] == "unknown" and entry["unit"] not in _DEGREES and _orientation.search(text):
         return "the sheet says how its pieces lay, and the value has no direction"
     if _edge.search(quote):
         return "its direction may be on edge (XZ) or upright (Z)"
-    if entry["unit"] not in ("°C", "°F") and not _plain(entry, quote):
+    if entry["unit"] not in _DEGREES and not _plain(entry, quote):
         return "its row has another number"
-    if entry["unit"] in ("°C", "°F") and not _plain(entry, re.sub(r"[@(]?\s*\d+[.,]\d+\s*MPa\)?", " ", quote)):
+    if entry["unit"] in _DEGREES and not _plain(entry, re.sub(r"[@(]?\s*\d+[.,]\d+\s*MPa\)?", " ", quote)):
         return "its row has another number"
     return None
 
