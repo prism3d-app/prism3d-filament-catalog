@@ -33,10 +33,12 @@ from catalog.datasheets.record import DatasheetRecord
 from catalog.datasheets.sheet import read_fetched
 from catalog.datasheets.targets import Target, decisions_for
 from catalog.triage import Finding, Item, _digest, triage
-from catalog.triage_issues import Issue, issue_of
+from catalog.triage_issues import AUTHOR, Issue, issue_of
 from catalog.triage_look import page_of
 
-REPO = "burdick-dev/prism3d-filament-catalog"
+REPO = "prism3d-app/prism3d-filament-catalog"
+#: Who opens catalog-triage's issues: the App it runs as, and the workflow's own login before that.
+AUTHORS = ("prism3d-catalog-triage[bot]", AUTHOR)
 #: What is shown of a filament, by the name its source is kept under.
 SETTINGS = {
     "density": ("density",),
@@ -284,7 +286,7 @@ def main() -> None:
     of_page.add_argument("--for", dest="filament")
     given = parser.parse_args()
     if given.command == "issue":
-        issue = issue_of(github_issue(given.repo, given.number))
+        issue = issue_of(github_issue(given.repo, given.number), AUTHORS)
         if issue is None:
             sys.exit(f"#{given.number} is not an issue catalog-triage opened: investigate it from its own text")
         with read_committed(given.catalog) as catalog:
