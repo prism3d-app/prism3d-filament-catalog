@@ -21,6 +21,7 @@ Strength at yield 41 MPa ISO 527
 Izod impact, notched 4 3,5 kJ/m² ISO180
 Vicat softening
 ISO 306 57 °C
+Flexural strength dry ISO 178 MPTS ISO 3167 A MPa 145
 """
 
 
@@ -95,6 +96,13 @@ def test_a_row_over_two_lines_is_quoted_whole_and_no_further() -> None:
     row = result("vicat_softening", 57, "°C", "Vicat softening | 57 | °C | ISO 306", standard="HDT A, ISO 306")
     (entry,), _ = sent(row)
     assert (entry["source_quote"], entry["standard"]) == ("Vicat softening ISO 306 57 °C", "ISO 306")
+
+
+def test_the_standard_for_a_pieces_shape_is_not_the_tests() -> None:
+    quote = "Flexural strength dry ISO 178 MPTS ISO 3167 A MPa 145"
+    row = result("flexural_strength", 145, "MPa", quote, standard="ISO 178, ISO 3167", conditioning="dry")
+    (entry,), _ = sent(row)
+    assert (entry["standard"], entry["condition"]) == ("ISO 178", "dry")
 
 
 def test_what_the_database_does_not_take_says_why() -> None:

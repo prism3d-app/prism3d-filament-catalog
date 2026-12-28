@@ -64,6 +64,23 @@ class TestAFormFuturaSheet:
         assert made(read("styx-pa6-cf15"))["Elongation at break (23°C, 50mm/min) 4% ISO 527-1"] is None
         assert made(read("apollox"))["Tensile modulus | 2020 Mpa | ISO 527 | 1mm/min"] is None
 
+    def test_of_luvocom_says_which_pieces_were_dry_and_which_moulded(self) -> None:
+        kept = {
+            each["property"]: (each["value"], each["conditioning"], each["made"])
+            for each in read("luvocom-paht-9936")["measurements"]
+            if "made" in each
+        }
+        assert kept == {
+            "tensile_strength": (78, "dry", None),
+            "tensile_modulus": (3400, "dry", None),
+            "impact_strength": (90, "dry", None),
+            "heat_deflection_18": (90, None, "moulded"),
+        }
+
+    def test_of_2016_gives_one_notched_impact_strength(self) -> None:
+        impact = {k["property"]: k["value"] for k in read("apollox")["measurements"] if "impact" in k["property"]}
+        assert impact == {"impact_strength_notched": 18}
+
     def test_takes_water_absorption_at_saturation_not_in_humid_air(self) -> None:
         assert why(read("styx-pa6-cf15"))["Moisture Absortpion (23 ºC / 50% r.h.) 2,5% ISO 62"] == SEVERAL_NUMBERS
 

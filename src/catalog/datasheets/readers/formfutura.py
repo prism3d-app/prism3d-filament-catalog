@@ -10,10 +10,11 @@
 - LEHVOSS's, for the LUVOCOM filaments FormFutura sells: the unit before the value, and the print
   settings in a sentence. The "Predrying" beside them is for granulate, not filament.
 
-No sheet says its test pieces were printed, and LUVOCOM's are molded, so only the properties of the
-plastic itself are kept. Several of the sheets the Open Filament Database links are pictures without
-text, read by OCR (catalog.datasheets.ocr): the logo's words share the title's lines, and the print
-settings have no colon, "Nozzle temperature 185-215°C".
+No sheet says its test pieces were printed, so how they were made is not said, but for a LUVOCOM row
+that names a "molded sample". LUVOCOM's rows say which pieces were tested dry. Several of the sheets
+the Open Filament Database links are pictures without text, read by OCR (catalog.datasheets.ocr): the
+logo's words share the title's lines, and the print settings have no colon, "Nozzle temperature
+185-215°C".
 """
 
 import itertools
@@ -61,6 +62,10 @@ _dry = [
     re.compile(r"\bDrying: (?P<temperature>\d+)°C / (?P<hours>\d+) hours"),
     re.compile(r"\bdry the filament at (?P<temperature>\d+)°C for approximately (?P<hours>\d+) hours"),
 ]
+
+#: A LUVOCOM row's own words for its test pieces: "Tensile strength dry, @50 mm/min", "molded sample".
+_tested_dry = re.compile(r"\bdry\b")
+_molded = re.compile(r"\bmolded sample\b")
 
 
 def read_formfutura(text: str, items: list[Item]) -> Reading | None:
@@ -119,10 +124,14 @@ def _read_early(product: str, lines: list[str], items: list[Item]) -> Reading | 
 
 
 def _take_results(read: Reading, rows: list[str]) -> None:
-    """The rows' results into ``read``: none is said to be from a printed piece."""
+    """The rows' results into ``read``: none is said to be from a printed piece, and some to be from
+    a molded or a dry one."""
     seen: set[str] = set()
     for row in rows:
-        take_row(read, row, seen)
+        take_row(read, row, seen, conditioning="dry" if _tested_dry.search(row) else None)
+    for result in read["measurements"]:
+        if _molded.search(result["source_quote"]):
+            result["made"] = "moulded"
     keep_printed(read)
 
 

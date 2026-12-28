@@ -39,6 +39,8 @@ UNITS = {
 _body = re.compile(r"\b(?:ISO|ASTM|GB/?T|DIN|EN|IEC|JIS|UL|BS|NF|D\d{3}|E\d{3})")
 #: A load after a standard's number, as in "ISO 75 1.8MPa": a condition, no part of its name.
 _load = re.compile(r"\s*\(?\s*\d+(?:[.,]\d+)?\s*(?:MPa|psi|kg)\)?$", re.IGNORECASE)
+#: The standard for a test piece's shape, which LEHVOSS's sheets give beside the test's own: "ISO 527 MPTS ISO 3167 A".
+_shape = re.compile(r"[\s,]*\bISO 3167(?:\s+A)?\b")
 #: How many lines of the sheet a row may be spread over.
 MOST_LINES = 3
 #: How much longer than our quote the sheet's row may be: longer, it holds other rows too.
@@ -99,7 +101,7 @@ def settings_of(record: Mapping[str, Any]) -> dict[str, float]:
 
 def standard_of(standard: str | None) -> str | None:
     """The standards a result names, without the test conditions our reader keeps beside them."""
-    parts = [(part, _body.search(part)) for part in re.split(r",(?![^()]*\))", standard or "")]
+    parts = [(part, _body.search(part)) for part in re.split(r",(?![^()]*\))", _shape.sub("", standard or ""))]
     return ", ".join(_load.sub("", part[found.start() :].strip()) for part, found in parts if found) or None
 
 

@@ -28,10 +28,10 @@ _number = r"-?\d+(?:\.\d+)?"
 _standards = re.compile(
     # The standard's year may follow its colon after a space, as in "ISO 306: 2022"; its parts may
     # be listed, as American Filament's "ISO 527 -1/- 2" and "ISO 75-1/-2"; and its method may carry
-    # a number, as "ISO 306/A50".
+    # a number, as "ISO 306/A50", or stand apart, as LEHVOSS's "ISO 179 1eU" and Spectrum's "ISO 179 1eA".
     r"\b(?:ISO|ASTM|GB\s*/\s*T|DIN|EN|IEC|UL)[\s-]*[A-Z]?[\s-]*\d+"
     r"(?:\s?-\d+/-\s?\d+|[.\-/:]\d+|:\s+(?:19|20)\d\d\b)*"
-    r"(?:/\d*[A-Z]\d*\b|(?<=\d)[A-Z]\b|-[A-Z]\b)?|\b(?:DSC|TGA)\b"
+    r"(?:/\d*[A-Z]\d*\b|(?<=\d)[A-Z]\b|-[A-Z]\b|(?<=179)\s1?e[AU]\b)?|\b(?:DSC|TGA)\b"
     # An ASTM method by its number alone, as Spectrum writes "D 792" and "E 2092", and Filamentive
     # "D12386" for D1238.
     r"|\b[DE]\s?\d{3,5}\b"
@@ -60,8 +60,11 @@ _conditions = [
     re.compile(rf"\(\s*{_number}\s*psi\s*\)|{_number}\s*psi\b"),
     # NinjaTek's test temperature, as in "(notched Izod, 23C)".
     re.compile(rf",\s*{_number}\s*C\)"),
-    # Siraya Tech writes a test's temperature as "Notched 72F", and a standard's own method as "ISO 62 Method 1".
-    re.compile(rf"\b{_number}\s*°?F\b"),
+    # Siraya Tech writes a test's temperature as "Notched 72F", FormFutura as "@23° C (73° F)", and a
+    # standard's own method is "ISO 62 Method 1".
+    re.compile(rf"\b{_number}\s*°?\s*F\b"),
+    # LEHVOSS's symbol for a modulus of three-point bending, "Flexural Modulus E3B".
+    re.compile(r"\bE3B\b"),
     re.compile(r"\bMethod\s*\d\b"),
     # The strain a secant modulus is taken at, as in Mitsubishi's "Flexural Modulus - 1% Secant".
     re.compile(rf"{_number}\s*%\s*Secant\b"),
@@ -171,6 +174,9 @@ def _take_apart(source: str) -> _Apart | Literal["skip"] | None:
     named = term_of(row)
     if named is None or named.term.property is None:
         return "skip"
+    if "impact" in named.term.property and _no_break.search(row):
+        # "139 NB kJ/m2": what the pendulum had, not what broke the piece.
+        return None
     rest = _blank(row, named.start, named.end)
     direction = _direction_of(rest)
     rest = _directions.sub(lambda found: " " * len(found[0]), rest)
@@ -572,10 +578,10 @@ def _notched_name(property: str, row: str) -> str:
     impact = property in ("impact_strength", "izod_impact_strength")
     # "Unnotched" may be written "Un-notched", and kexcelled writes "Notch impact strength";
     # Filamentworld "Kerbschlagzähigkeit" and Arianeplast "Entaillé", but not "Non entaillé". ISO
-    # 180/A (or /1A) is Izod's notched test, by its method alone.
+    # 180/A (or /1A) is Izod's notched test, by its method alone, and ISO 179's 1eA Charpy's.
     notched = bool(
-        re.search(r"(?<!un)(?<!un-)notch(ed)?\b|kerbschlag|(?<!non )entaill", row, re.IGNORECASE)
-        and not re.search(r"un-?notched", row, re.IGNORECASE)
+        re.search(r"(?<!un)(?<!un-)notch(ed)?\b|kerbschlag|(?<!non )entaill|\b1eA\b", row, re.IGNORECASE)
+        and not re.search(r"un-?notched|non entaill", row, re.IGNORECASE)
     ) or bool(re.search(r"ISO\s*180\s*/\s*1?A\b", row))
     return f"{property}_notched" if impact and notched else property
 
