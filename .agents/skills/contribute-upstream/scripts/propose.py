@@ -5,7 +5,7 @@ Run it in a checkout of the database's own ``main``, in that checkout's environm
     uv run python <this file> <records.json> <pulls.json> <folder> <most>
 
 ``records.json`` is what catalog-gather wrote, and ``pulls.json`` the operator's pull requests there, of
-any state (``gh pr list --json files,title``). The first makers with something clear to send are taken
+any state (``gh pr list --json files,title``). The makers with the most values clear to send are taken
 (``clear``), ``most`` at most, of the filaments no earlier pull request of ours sent values for: what a
 person left out of one stays out. Their files are changed in the checkout, and ``folder`` gets a folder for
 each, ``01`` onward, with:
@@ -122,7 +122,8 @@ def held(maker: str, done: list[dict[str, Any]]) -> str | None:
 def propose(
     database: Database, records: list[dict[str, Any]], before: set[str], most: int
 ) -> list[tuple[str, list[dict[str, Any]]]]:
-    """The next makers with something clear to send, and what was filled for each one's filaments."""
+    """The makers with the most values clear to send, and what was filled for each one's filaments. Every
+    maker's sheets are read to find them, and the files of those not taken are put back as they were."""
     signed = claimed(database.root)
     makers: dict[str, list[dict[str, Any]]] = {}
     for record in sorted(records, key=lambda each: (each["brand"].casefold(), each["name"].casefold())):
@@ -130,9 +131,10 @@ def propose(
         if path and path not in before and path.split("/")[1] not in signed and (database.root / path).is_file():
             makers.setdefault(record["brand"], []).append(record)
     read, found = 0, []
+    was: dict[str, dict[Path, bytes]] = {}
     for maker, theirs in makers.items():
-        if len(found) == most:
-            break
+        files = [database.root / database.paths[record["filament"]] for record in theirs]
+        was[maker] = {file: file.read_bytes() for file in files}
         done = []
         for record in theirs:
             try:
@@ -143,10 +145,14 @@ def propose(
         count = sum(len(each["added"]) + len(each["entries"]) for each in done)
         print(f"{maker}: {count} values clear, {sum(len(each['held']) for each in done)} held", flush=True)
         if count:
-            found.append((maker, done))
-    if makers and most and not read:
+            found.append((count, maker, done))
+    if makers and not read:
         raise SystemExit("no sheet could be read: this is no quiet week")
-    return found
+    found.sort(key=lambda each: -each[0])  # of two with as many, the first by name
+    for _, maker, _ in found[most:]:
+        for file, raw in was[maker].items():
+            file.write_bytes(raw)
+    return [(maker, done) for _, maker, done in found[:most]]
 
 
 def main() -> None:
