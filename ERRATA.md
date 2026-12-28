@@ -10,7 +10,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 
 A filament with no color is not published, as a spool is matched to a color. It is published once a source lists one, so what is listed here is for that source: colors to add, or an entry to rename or merge.
 
-1367 values held back from 395 filaments' sheets: 56 failed a check, 14 doubted by its reader, 1297 excluded by a rule. 53 sheets held back whole, and 0 not fetched or read. 136 filaments with no colors.
+1357 values held back from 388 filaments' sheets: 56 failed a check, 14 doubted by its reader, 1287 excluded by a rule. 53 sheets held back whole, and 0 not fetched or read. 136 filaments with no colors.
 
 ## Summary
 
@@ -19,8 +19,8 @@ A filament with no color is not published, as a spool is matched to a color. It 
 | Why | Kind | Values | Makers |
 |---|---|---:|---:|
 | repeated: the sheet's first result for it is kept | `excluded_by_rule` | 159 | 17 |
-| its row has more than one number, and does not say which is the result | `excluded_by_rule` | 144 | 16 |
-| its row has no number besides its test conditions | `excluded_by_rule` | 132 | 12 |
+| its row has no number besides its test conditions | `excluded_by_rule` | 134 | 12 |
+| its row has more than one number, and does not say which is the result | `excluded_by_rule` | 131 | 15 |
 | it depends on its test piece, neither the sheet nor its row says the piece was printed, and its numbers cannot be told apart | `excluded_by_rule` | 115 | 2 |
 | Vertical xz: Prusa's vertical pieces stand on their edge, still loaded along their layers, so not Z | `excluded_by_rule` | 98 | 1 |
 | a heat deflection whose row does not give a load the catalog keeps, N or N MPa | `excluded_by_rule` | 90 | 15 |
@@ -30,10 +30,10 @@ A filament with no color is not published, as a spool is matched to a color. It 
 | one of several, each printed at its own temperature: the filament foams more the hotter it is printed | `excluded_by_rule` | 38 | 1 |
 | the row states two test conditions and one result, and not which of them it was measured at | `excluded_by_rule` | 38 | 1 |
 | its row gives no unit | `excluded_by_rule` | 36 | 7 |
-| an impact strength below freezing, where the catalog keeps the one at room temperature | `excluded_by_rule` | 28 | 5 |
+| an impact strength below freezing, where the catalog keeps the one at room temperature | `excluded_by_rule` | 26 | 5 |
 | a density given as a range, a bound or an approximate value, where the records keep one | `excluded_by_rule` | 23 | 15 |
+| the test piece did not break, so the sheet gives no number | `excluded_by_rule` | 22 | 8 |
 | the sheet gives it for one printer's profile, not as the maker's setting for the filament | `excluded_by_rule` | 20 | 1 |
-| the test piece did not break, so the sheet gives no number | `excluded_by_rule` | 19 | 7 |
 | a heat deflection whose load only a footnote gives, which its quote cannot be checked with | `excluded_by_rule` | 18 | 3 |
 | it depends on its test piece, and the sheet's results come from moulded and printed pieces without saying which | `excluded_by_rule` | 16 | 1 |
 | the row does not say whether its pieces were notched | `excluded_by_rule` | 15 | 1 |
@@ -118,7 +118,7 @@ A filament with no color is not published, as a spool is matched to a color. It 
 | [Filamentworld](#filamentworld) | 4 | 1 | 0 | 3 | 1 | 0 | 0 |
 | [Fillamentum](#fillamentum) | 14 | 0 | 0 | 14 | 0 | 0 | 0 |
 | [FLASHFORGE](#flashforge) | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
-| [FormFutura](#formfutura) | 186 | 7 | 0 | 179 | 0 | 0 | 3 |
+| [FormFutura](#formfutura) | 182 | 7 | 0 | 175 | 0 | 0 | 3 |
 | [Francofil](#francofil) | 0 | 0 | 0 | 0 | 1 | 0 | 1 |
 | [Hobby Lobby](#hobby-lobby) | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
 | [iBOSS 3D](#iboss-3d) | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
@@ -147,7 +147,7 @@ A filament with no color is not published, as a spool is matched to a color. It 
 | [PrimaSelect](#primaselect) | 14 | 0 | 0 | 14 | 1 | 0 | 0 |
 | [PrimaValue](#primavalue) | 4 | 0 | 0 | 4 | 0 | 0 | 0 |
 | [PrintedSolid](#printedsolid) | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
-| [Proteor Print](#proteor-print) | 7 | 0 | 0 | 7 | 2 | 0 | 1 |
+| [Proteor Print](#proteor-print) | 6 | 0 | 0 | 6 | 2 | 0 | 1 |
 | [Protopasta](#protopasta) | 34 | 0 | 0 | 34 | 16 | 0 | 0 |
 | [Prusament](#prusament) | 135 | 1 | 0 | 134 | 0 | 0 | 1 |
 | [Push Plastic](#push-plastic) | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
@@ -159,7 +159,7 @@ A filament with no color is not published, as a spool is matched to a color. It 
 | [Siddament](#siddament) | 16 | 0 | 0 | 16 | 6 | 0 | 0 |
 | [Siraya Tech](#siraya-tech) | 55 | 0 | 0 | 55 | 0 | 0 | 0 |
 | [Snapmaker](#snapmaker) | 27 | 0 | 0 | 27 | 2 | 0 | 0 |
-| [Spectrum](#spectrum) | 88 | 13 | 0 | 75 | 0 | 0 | 1 |
+| [Spectrum](#spectrum) | 83 | 13 | 0 | 70 | 0 | 0 | 1 |
 | [SUNLU](#sunlu) | 1 | 0 | 0 | 1 | 1 | 0 | 1 |
 | [Tectonic 3D](#tectonic-3d) | 0 | 0 | 0 | 0 | 0 | 0 | 5 |
 | [The Filament](#the-filament) | 7 | 0 | 0 | 7 | 0 | 0 | 0 |
@@ -1854,7 +1854,9 @@ From <https://www.formfutura.com/web/content/256549?download=true> (`maker`).
 | melt\_flow\_rate | — | — | `excluded_by_rule` | its unit is one the row reader does not take, such as kg·cm/cm, psi or cm³/10 min | Melt Volume Rate MVR ISO 1133 pellet cm³/10 Min |
 | flexural\_strength | — | — | `excluded_by_rule` | its row has no number besides its test conditions | Flexural Strength bM ISO 178 MPTS ISO 3167 A MPa |
 | elongation\_at\_break | — | — | `excluded_by_rule` | its row has no number besides its test conditions | Flexural Elongation bM ISO 178 MPTS ISO 3167 A % |
-| impact\_strength | — | 1 kJ/m2 | `excluded_by_rule` | an impact strength below freezing, where the catalog keeps the one at room temperature | Charpy Impact Strength -30°C ISO 179 1eU MPTS ISO 3167 A kJ/m² |
+| flexural\_modulus | — | — | `excluded_by_rule` | its row has no number besides its test conditions | Flexural Modulus E3B ISO 178 MPTS ISO 3167 A GPa |
+| impact\_strength | — | — | `excluded_by_rule` | the test piece did not break, so the sheet gives no number | Charpy Impact Strength ISO 179 1eU MPTS ISO 3167 A kJ/m² NB |
+| impact\_strength | — | — | `excluded_by_rule` | its row has no number besides its test conditions | Charpy Impact Strength -30°C ISO 179 1eU MPTS ISO 3167 A kJ/m² |
 | impact\_strength\_notched | — | — | `excluded_by_rule` | its row has no number besides its test conditions | Charpy Impact Strength notched ISO 179 eA MPTS ISO 3167 A kJ/m² |
 | impact\_strength\_notched | — | — | `excluded_by_rule` | its row has no number besides its test conditions | Charpy Impact Strength notched -30°C ISO 179 eA MPTS ISO 3167 A kJ/m² |
 | vicat\_softening | — | — | `excluded_by_rule` | its row has no number besides its test conditions | Vicat Softening Temp. VST A DIN ISO 306 MPTS ISO 3167 A °C |
@@ -1866,15 +1868,6 @@ From <https://www.formfutura.com/web/content/256551?download=true> (`maker`).
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
 | melt\_flow\_rate | — | — | `excluded_by_rule` | its unit is one the row reader does not take, such as kg·cm/cm, psi or cm³/10 min | Melt volume rate (MVR) 250°C / 2,16kg ISO 1133 pellet cm³/10 min 5 |
-| impact\_strength | — | — | `excluded_by_rule` | its row has more than one number, and does not say which is the result | Charpy impact strength dry ISO 179 1eU 80x10x4mm kJ/m² 90 |
-
-#### LUVOCOM 3F PAHT CF 9742
-
-From <https://www.formfutura.com/web/content/256553?download=true> (`maker`).
-
-| Property | Direction | Value | Kind | Why | Quote |
-|---|---|---|---|---|---|
-| impact\_strength | — | — | `excluded_by_rule` | its row has more than one number, and does not say which is the result | Impact strength dry ISO 179 1eU 80x10x4mm kJ/m² 47 |
 
 #### LUVOCOM 3F PAHT CF 9891
 
@@ -1883,7 +1876,6 @@ From <https://www.formfutura.com/web/content/256555?download=true> (`maker`).
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
 | melt\_flow\_rate | — | — | `excluded_by_rule` | its unit is one the row reader does not take, such as kg·cm/cm, psi or cm³/10 min | Melt volume rate (MVR) 250°C / 2,16kg ISO 1133 pellet cm³/10 min 3 |
-| impact\_strength | — | — | `excluded_by_rule` | its row has more than one number, and does not say which is the result | Charpy impact strength dry ISO 179 1eU 80x10x4mm kJ/m² 35 |
 
 #### LUVOCOM 3F PEEK 9581
 
@@ -1892,9 +1884,7 @@ From <https://www.formfutura.com/web/content/256577?download=true> (`maker`).
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
 | melt\_flow\_rate | — | — | `excluded_by_rule` | its unit is one the row reader does not take, such as kg·cm/cm, psi or cm³/10 min | Melt volume rate (MVR) MVR ISO 1133 pellet cm³/10 min 22 |
-| impact\_strength | — | — | `excluded_by_rule` | its row has more than one number, and does not say which is the result | Charpy impact strength dry ISO 179 1eU 80x10x4mm kJ/m² 185 |
-| impact\_strength | — | — | `excluded_by_rule` | its row has more than one number, and does not say which is the result | Charpy impact strength -30°C ISO 179 1eU 80x10x4mm kJ/m² 185 |
-| impact\_strength | — | 1 kJ/m2 | `excluded_by_rule` | an impact strength below freezing, where the catalog keeps the one at room temperature | Charpy Impact Strength notched -30°C ISO 179 1eA 80x10x4mm kJ/m² 7 |
+| impact\_strength | — | 185 kJ/m2 | `excluded_by_rule` | an impact strength below freezing, where the catalog keeps the one at room temperature | Charpy impact strength -30°C ISO 179 1eU 80x10x4mm kJ/m² 185 |
 | impact\_strength\_notched | — | 7 kJ/m2 | `excluded_by_rule` | an impact strength below freezing, where the catalog keeps the one at room temperature | Charpy Impact Strength notched -30°C ISO 179 1eA 80x10x4mm kJ/m² 7 |
 
 #### LUVOCOM 3F PEEK CF 9676
@@ -1904,7 +1894,6 @@ From <https://www.formfutura.com/web/content/256579?download=true> (`maker`).
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
 | melt\_flow\_rate | — | — | `excluded_by_rule` | its unit is one the row reader does not take, such as kg·cm/cm, psi or cm³/10 min | Melt volume rate (MVR) 380°C / 10kg ISO 1133 pellet cm³/10 min 14 |
-| impact\_strength | — | — | `excluded_by_rule` | its row has more than one number, and does not say which is the result | Charpy impact strength dry ISO 179 1eU 80x10x4mm kJ/m² 90 |
 
 #### PC CF
 
@@ -1966,14 +1955,6 @@ From <https://www.formfutura.com/web/content/256561?download=true> (`maker`).
 | elongation\_at\_break | — | — | `excluded_by_rule` | its row has more than one number, and does not say which is the result | Elongation at break \| 120% \| ASTM D638 \| 50mm/min (2 inch/min) |
 | flexural\_strength | — | — | `excluded_by_rule` | its row has more than one number, and does not say which is the result | Flexural strength \| 70.6 Mpa \| ASTM D790 \| 1.27mm/min (0.05 inch/min) |
 | flexural\_modulus | — | — | `excluded_by_rule` | its row has more than one number, and does not say which is the result | Flexural modulus \| 2147.6 Mpa \| ASTM D790 \| 1.27mm/min (0.05 inch/min) |
-
-#### PPS CF
-
-From <https://www.formfutura.com/web/content/256586?download=true> (`maker`).
-
-| Property | Direction | Value | Kind | Why | Quote |
-|---|---|---|---|---|---|
-| impact\_strength | — | — | `excluded_by_rule` | its row has more than one number, and does not say which is the result | Charpy impact strength dry ISO 179 1eU 80x10x4mm kJ/m² 22 |
 
 #### PPSU
 
@@ -2057,6 +2038,7 @@ From <https://www.formfutura.com/web/content/281451?download=true> (`maker`).
 |---|---|---|---|---|---|
 | water\_absorption | — | — | `excluded_by_rule` | its row has more than one number, and does not say which is the result | Moisture absorption, 23°C/ 50% r.h. 3,00% ISO 62 |
 | melt\_flow\_rate | — | — | `excluded_by_rule` | its unit is one the row reader does not take, such as kg·cm/cm, psi or cm³/10 min | Melt Volume Rate, 275°C/5kg 120 cm3/10 min ISO 1133 |
+| impact\_strength | — | — | `excluded_by_rule` | the test piece did not break, so the sheet gives no number | Charpy unnotched impact strength, 23°C 139 NB kJ/m2 ISO 179/1eU |
 | heat\_deflection | — | — | `excluded_by_rule` | a heat deflection whose row does not give a load the catalog keeps, 0.45 or 1.8 MPa | Heat Deflection Temperature (HDT) 60°C ISO 75-1/-2 |
 
 #### STYX PA6-CF15
@@ -2631,8 +2613,8 @@ From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/Polymaker_PC_ABS_TD
 
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
-| impact\_strength | X-Y | — | `excluded_by_rule` | an impact strength at a low temperature, which the catalog has no place for | Low temperature impact strength (X-Y) ISO 179-1/1eA:2010, -30°C 13 ± 2 kJ/m2 |
-| impact\_strength | Z | — | `excluded_by_rule` | an impact strength at a low temperature, which the catalog has no place for | Low temperature impact strength (Z) ISO 179-1/1eA:2010, -30°C 1.5 ± 0.2 kJ/m2 |
+| impact\_strength\_notched | X-Y | — | `excluded_by_rule` | an impact strength at a low temperature, which the catalog has no place for | Low temperature impact strength (X-Y) ISO 179-1/1eA:2010, -30°C 13 ± 2 kJ/m2 |
+| impact\_strength\_notched | Z | — | `excluded_by_rule` | an impact strength at a low temperature, which the catalog has no place for | Low temperature impact strength (Z) ISO 179-1/1eA:2010, -30°C 1.5 ± 0.2 kJ/m2 |
 
 #### PC-PBT
 
@@ -2640,8 +2622,8 @@ From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/Polymaker_PC_PBT_TD
 
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
-| impact\_strength | X-Y | — | `excluded_by_rule` | an impact strength at a low temperature, which the catalog has no place for | Low temperature impact strength (X-Y) ISO 179-1/1eA:2010, -30°C 15.7 ± 2.9 kJ/m2 |
-| impact\_strength | Z | — | `excluded_by_rule` | an impact strength at a low temperature, which the catalog has no place for | Low temperature impact strength (Z) ISO 179-1/1eA:2010, -30°C N/A |
+| impact\_strength\_notched | X-Y | — | `excluded_by_rule` | an impact strength at a low temperature, which the catalog has no place for | Low temperature impact strength (X-Y) ISO 179-1/1eA:2010, -30°C 15.7 ± 2.9 kJ/m2 |
+| impact\_strength\_notched | Z | — | `excluded_by_rule` | an impact strength at a low temperature, which the catalog has no place for | Low temperature impact strength (Z) ISO 179-1/1eA:2010, -30°C N/A |
 
 #### PETG
 
@@ -2686,7 +2668,7 @@ From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolyMax_PC_TDS_EN_V
 
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
-| impact\_strength | X-Y | — | `excluded_by_rule` | an impact strength at a low temperature, which the catalog has no place for | Low temperature impact strength (X-Y) ISO 179-1/1eA:2010, - 30°C 9.2 ± 1.5 kJ/m2 |
+| impact\_strength\_notched | X-Y | — | `excluded_by_rule` | an impact strength at a low temperature, which the catalog has no place for | Low temperature impact strength (X-Y) ISO 179-1/1eA:2010, - 30°C 9.2 ± 1.5 kJ/m2 |
 
 #### PolyMax PC-FR
 
@@ -2694,7 +2676,7 @@ From <https://cdn.shopify.com/s/files/1/0548/7299/7945/files/PolyMax_PC_FR_TDS_E
 
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
-| impact\_strength | X-Y | — | `excluded_by_rule` | an impact strength at a low temperature, which the catalog has no place for | Low temperature impact strength (X-Y) ISO 179-1/1eA:2010, -30°C 7.5 ± 1.6 kJ/m2 |
+| impact\_strength\_notched | X-Y | — | `excluded_by_rule` | an impact strength at a low temperature, which the catalog has no place for | Low temperature impact strength (X-Y) ISO 179-1/1eA:2010, -30°C 7.5 ± 1.6 kJ/m2 |
 
 #### PolyMax™ PLA
 
@@ -3010,7 +2992,6 @@ From <https://b751bece-b164-4862-900b-7e8dc06531e5.usrfiles.com/ugd/b751be_5e549
 
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
-| impact\_strength | — | — | `excluded_by_rule` | its row has more than one number, and does not say which is the result | Impact Strength - Charpy method 23˚C ISO 179 1eA 8.1 kJ/m² |
 | water\_absorption | — | — | `excluded_by_rule` | its unit is one the row reader does not take, such as kg·cm/cm, psi or cm³/10 min | Moisture Absorption ISO 62 1104 ppm |
 | heat\_deflection | — | — | `excluded_by_rule` | a heat deflection whose row does not give a load the catalog keeps, 0.45 or 1.8 MPa | Heat Deflection Temp. ASTM 648 70°C |
 
@@ -3952,22 +3933,6 @@ From <https://spectrumfilaments.com/wp-content/uploads/2025/09/en_tds_spectrum_l
 | heat\_deflection | — | — | `excluded_by_rule` | a heat deflection whose row does not give a load the catalog keeps, 0.45 or 1.8 MPa | Heat deflection temperature of printed parts \| up to 55 °C |
 | flexural\_modulus | — | 3.6 MPa | `failed_check` | 3.6 MPa is below any rigid plastic's modulus, and PLA is not an elastomer | Flexural Modulus \| 3.6 MPa \| D790 |
 
-#### PA6 CF15
-
-From <https://spectrumfilaments.com/wp-content/uploads/2022/05/en_tds_spectrum_pa6_cf15.pdf> (`maker`).
-
-| Property | Direction | Value | Kind | Why | Quote |
-|---|---|---|---|---|---|
-| impact\_strength | — | — | `excluded_by_rule` | its row has more than one number, and does not say which is the result | Charpy impact strength (dry, 80x10x4mm) \| 47 kJ/m2 \| ISO 179 1eU |
-
-#### PA6 GK10
-
-From <https://spectrumfilaments.com/wp-content/uploads/2022/05/en_tds_spectrum_pa6_gk10.pdf> (`maker`).
-
-| Property | Direction | Value | Kind | Why | Quote |
-|---|---|---|---|---|---|
-| impact\_strength | — | — | `excluded_by_rule` | its row has more than one number, and does not say which is the result | Charpy impact strength (dry, 80x10x4mm) \| 26 kJ/m2 \| ISO 179 1eU |
-
 #### PA6 Low Warp
 
 From <https://spectrumfilaments.com/wp-content/uploads/2021/09/en_tds_spectrum_pa6_low_warp.pdf> (`maker`).
@@ -3978,6 +3943,7 @@ From <https://spectrumfilaments.com/wp-content/uploads/2021/09/en_tds_spectrum_p
 | melt\_flow\_rate | — | — | `excluded_by_rule` | its unit is one the row reader does not take, such as kg·cm/cm, psi or cm³/10 min | Melt Volume Rate, 275°C/5kg \| 120 cm3/10 min \| ISO 1133 |
 | tensile\_modulus | — | — | `excluded_by_rule` | its number has a gap in it, as the sheet's text gives it | Tensile modulus (23°C, 1mm/min) \| 2 900 MPa \| ISO 527-1/-2 |
 | flexural\_modulus | — | — | `excluded_by_rule` | its number has a gap in it, as the sheet's text gives it | Flexural modulus (23°C, 2mm/min) \| 2 800 MPa \| ISO 178 |
+| impact\_strength | — | — | `excluded_by_rule` | the test piece did not break, so the sheet gives no number | Charpy unnotched impact strength, 23°C \| 139 NB kJ/m2 \| ISO 179/1eU |
 | heat\_deflection | — | — | `excluded_by_rule` | a heat deflection whose row does not give a load the catalog keeps, 0.45 or 1.8 MPa | Heat Deflection Temperature (HDT) \| 60°C \| ISO 75-1/-2 |
 
 #### PA6 Low Warp CF15S
@@ -3996,22 +3962,6 @@ From <https://spectrumfilaments.com/wp-content/uploads/2022/10/en_tds_spectrum_p
 |---|---|---|---|---|---|
 | water\_absorption | — | — | `excluded_by_rule` | its row has more than one number, and does not say which is the result | Moisture Absortpion (23 ºC / 50% r.h.) \| 2,00% \| ISO 62 |
 
-#### PA6 Neat BK
-
-From <https://spectrumfilaments.com/wp-content/uploads/2022/05/en_tds_spectrum_pa6_neat_bk.pdf> (`maker`).
-
-| Property | Direction | Value | Kind | Why | Quote |
-|---|---|---|---|---|---|
-| impact\_strength | — | — | `excluded_by_rule` | its row has more than one number, and does not say which is the result | Impact strength (dry, 80x10x4mm) \| 90 kJ/m2 \| ISO 179 1eU |
-
-#### Pa6 Neat Nt
-
-From <https://spectrumfilaments.com/wp-content/uploads/2022/05/en_tds_pa6_neat_nt.pdf> (`maker`).
-
-| Property | Direction | Value | Kind | Why | Quote |
-|---|---|---|---|---|---|
-| impact\_strength | — | — | `excluded_by_rule` | its row has more than one number, and does not say which is the result | Impact strength (dry, 80x10x4mm) \| 135 kJ/m2 \| ISO 179 1eU |
-
 #### PC 275
 
 From <https://spectrumfilaments.com/wp-content/uploads/2023/10/en_tds_spectrum_pc_275.pdf> (`maker`).
@@ -4027,14 +3977,6 @@ From <https://spectrumfilaments.com/wp-content/uploads/2022/05/en_tds_spectrum_p
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
 | izod\_impact\_strength\_notched | — | — | `excluded_by_rule` | its row has no number besides its test conditions | Izod Impact Strength Notched @ 23°C \| 93°C KJ/m2 \| ISO 180 |
-
-#### PET CF15
-
-From <https://spectrumfilaments.com/wp-content/uploads/2022/05/en_tds_spectrum_pet_cf15.pdf> (`maker`).
-
-| Property | Direction | Value | Kind | Why | Quote |
-|---|---|---|---|---|---|
-| impact\_strength | — | — | `excluded_by_rule` | its row has more than one number, and does not say which is the result | Charpy impact strength, dry \| 40 kJ/m2 \| ISO 179 1eU |
 
 #### PET-G Glitter PETG
 
@@ -4228,8 +4170,7 @@ From <https://spectrumfilaments.com/wp-content/uploads/2022/05/en_tds_spectrum_p
 
 | Property | Direction | Value | Kind | Why | Quote |
 |---|---|---|---|---|---|
-| impact\_strength | — | 10 kJ/m2 | `excluded_by_rule` | an impact strength below freezing, where the catalog keeps the one at room temperature | Charpy impact strength, notched (-30°C) \| 10 kJ/m2 \| ISO 179 1eA |
-| impact\_strength\_notched | — | 1 kJ/m2 | `excluded_by_rule` | an impact strength below freezing, where the catalog keeps the one at room temperature | Charpy impact strength, notched (-30°C) \| 10 kJ/m2 \| ISO 179 1eA |
+| impact\_strength\_notched | — | 10 kJ/m2 | `excluded_by_rule` | an impact strength below freezing, where the catalog keeps the one at room temperature | Charpy impact strength, notched (-30°C) \| 10 kJ/m2 \| ISO 179 1eA |
 
 #### PTFE
 
