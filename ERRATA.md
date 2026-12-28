@@ -10,7 +10,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 
 A filament with no color is not published, as a spool is matched to a color. It is published once a source lists one, so what is listed here is for that source: colors to add, or an entry to rename or merge.
 
-1357 values held back from 388 filaments' sheets: 56 failed a check, 14 doubted by its reader, 1287 excluded by a rule. 53 sheets held back whole, and 0 not fetched or read. 136 filaments with no colors.
+1357 values held back from 388 filaments' sheets: 56 failed a check, 14 doubted by its reader, 1287 excluded by a rule. 52 sheets held back whole, and 0 not fetched or read. 136 filaments with no colors.
 
 ## Summary
 
@@ -95,7 +95,7 @@ A filament with no color is not published, as a spool is matched to a color. It 
 | [3DJAKE](#3djake) | 4 | 2 | 0 | 2 | 0 | 0 | 1 |
 | [3DPower](#3dpower) | 0 | 0 | 0 | 0 | 0 | 0 | 3 |
 | [3DXTech](#3dxtech) | 2 | 0 | 0 | 2 | 0 | 0 | 5 |
-| [Add-North](#add-north) | 1 | 1 | 0 | 0 | 1 | 0 | 0 |
+| [Add-North](#add-north) | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | [American Filament](#american-filament) | 12 | 1 | 0 | 11 | 0 | 0 | 0 |
 | [Amolen](#amolen) | 2 | 0 | 0 | 2 | 0 | 0 | 4 |
 | [Anycubic](#anycubic) | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
@@ -4339,12 +4339,6 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 | Filament | Sheet | Why |
 |---|---|---|
 | Standard PLA+ | <https://cdn.shopify.com/s/files/1/0027/5339/6848/files/TDS-3DFuel-Standard-PLA.pdf> | the sheet is for "Standard PLA"; held back |
-
-### Add-North
-
-| Filament | Sheet | Why |
-|---|---|---|
-| PETG Economy | <https://storage.googleapis.com/addnorth-com.appspot.com/imgix/assets/production/TDS_PETGv0_oY3Rem.pdf> | the sheet is for "PETG Flame retadant V0"; held back |
 
 ### Arianeplast
 
