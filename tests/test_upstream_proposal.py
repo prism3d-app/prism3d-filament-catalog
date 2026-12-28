@@ -29,6 +29,7 @@ def entry(quote: str, value: float, unit: str = "MPa", **more: Any) -> dict[str,
         entry("Izod Impact Stregth ISO 180/A kJ/M2 8", 8, "kJ/m2", property="impact_strength_notched"),
         entry("Zugfestigkeit DIN EN ISO 527 MPa 12,5", 12.5),
         entry("Vicat Softening Temperature (VST) ISO 306, 10N ℃ 95", 95, "°C", property="vicat_softening"),
+        entry("Charpy Notched @23° C (73° F) … Impact strength 18 KJ/m² ISO 179", 18, "kJ/m2"),
     ],
     ids=lambda each: str(each["source_quote"]),
 )
@@ -47,10 +48,19 @@ def test_a_row_with_no_number_but_its_own_is_clear(sent: dict[str, Any]) -> None
         (entry("Izod 16 J/m ASTM D256 23 °C", 16, "J/m", standard="ASTM D256 23 °C"), "", "a test condition"),
         (entry("Tensile strength X-Z 40 MPa", 40), "", "on edge (XZ) or upright (Z)"),
         (entry("Tensile strength 40 MPa", 40, direction="unknown"), "Print direction: flat", "how its pieces lay"),
+        (entry("HDT A ISO 75 molded sample °C 90", 90, "°C"), "", "the pieces were moulded"),
+        (entry("Tensile strength (dry) 55 MPa ISO 527", 55), "", "dry or conditioned"),
+        (entry("Tensile Strength 42 MPa", 42), "Mechanical properties (unfoamed)", "before it foams"),
     ],
 )
 def test_what_a_person_caught_before_is_held(held: dict[str, Any], text: str, why: str) -> None:
     assert why in str(clear.unclear_entry(held, text))
+
+
+def test_a_moulded_or_dry_piece_the_entry_names_is_clear() -> None:
+    moulded = entry("HDT A ISO 75 molded sample °C 90", 90, "°C", specimen={"process": "moulded"})
+    assert clear.unclear_entry(moulded, "") is None
+    assert clear.unclear_entry(entry("Tensile strength (dry) 55 MPa ISO 527", 55, condition="dry"), "") is None
 
 
 @pytest.mark.parametrize("text", ["Print direction: flat", "Specimen Orientation: upright"])

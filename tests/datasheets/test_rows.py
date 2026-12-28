@@ -626,11 +626,33 @@ def test_a_standards_listed_parts_and_numbered_method_are_the_standard(
 
 
 @pytest.mark.parametrize(
+    ("row", "property", "value"),
+    [
+        ("Charpy impact strength dry ISO 179 1eU 80x10x4mm kJ/m² 90", "impact_strength", 90),
+        ("Charpy impact strength, notched (dry) | 65 kJ/m2 | ISO 179 1eA", "impact_strength_notched", 65),
+        # Notched by its method alone, as Proteor's; the row's own word is kept over the method's.
+        ("Impact Strength - Charpy method 23˚C ISO 179 1eA 8.1 kJ/m²", "impact_strength_notched", 8.1),
+        ("Charpy unnotched impact strength 25 kJ/m2 ISO 179/1eA", "impact_strength", 25),
+        ("Impact strength | 18 KJ/m² | ISO 179 | Charpy Notched @23° C (73° F)", "impact_strength_notched", 18),
+    ],
+)
+def test_a_charpy_method_and_a_temperature_in_fahrenheit_are_no_results(row: str, property: str, value: float) -> None:
+    assert (one(row)["property"], one(row)["value"]) == (property, value)
+
+
+def test_elongation_at_the_greatest_stress_is_not_at_break() -> None:
+    assert read_row("Elongation \uf065zM ISO 527 MPTS ISO 3167 A % 3,6") == "skip"
+
+
+@pytest.mark.parametrize(
     ("row", "why"),
     [
         (f"Vicat softening temperature {UNSURE} °C ISO 306", rows.OCR_UNSURE),
         ("Charpy impact strength (KJ/m^2) Did not break ISO 179", rows.NO_BREAK),
         ("CHARPY impact strength Unnotched NB kJ/m2 ISO 179-1eU", rows.NO_BREAK),
+        ("Charpy Impact Strength ISO 179 1eU MPTS ISO 3167 A kJ/m² NB", rows.NO_BREAK),
+        ("Charpy unnotched impact strength, 23°C 139 NB kJ/m2 ISO 179/1eU", rows.NO_BREAK),
+        ("Flexural Modulus E3B ISO 178 MPTS ISO 3167 A GPa", rows.NO_NUMBER),
         ("Young's modulus (Z) ISO 527, GB/T 1040 2200.1 ± 5 2.4 (MPa)", rows.SPLIT_NUMBER),
         ("Charpy impact strength (Z) ISO 179, GB/T 1043 15.7 ± 3 .9 (kJ/㎡ )", rows.SPLIT_NUMBER),
         ("Tensile modulus (23°C, 1mm/min) 2 900 MPa ISO 527-1/-2", rows.SPLIT_NUMBER),

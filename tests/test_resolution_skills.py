@@ -21,6 +21,7 @@ Strength at yield 41 MPa ISO 527
 Izod impact, notched 4 3,5 kJ/m² ISO180
 Vicat softening
 ISO 306 57 °C
+Flexural strength dry ISO 178 MPTS ISO 3167 A MPa 145
 """
 
 
@@ -68,6 +69,14 @@ def test_a_tables_header_and_row_are_quoted_without_what_is_between() -> None:
     assert [why for _, why, _ in left] == ["a repeat of a row already taken"]
 
 
+def test_a_notched_result_is_quoted_with_the_cell_that_says_so() -> None:
+    text = "Charpy Notched @23° C (73° F)\nTensile modulus - - -\nImpact strength 18 KJ/m² ISO 179"
+    sheet = entries.Sheet("https://example.test/a.pdf", "2026-12-24", text, str.lower)
+    cells = "Impact strength | 18 KJ/m² | ISO 179 | Charpy Notched @23° C (73° F)"
+    whole = "Charpy Notched @23° C (73° F) … Impact strength 18 KJ/m² ISO 179"
+    assert next(entries.quotes(sheet, cells)) == whole
+
+
 def test_a_value_goes_in_the_unit_the_sheet_prints() -> None:
     (entry,), _ = sent(result("tensile_modulus", 2100, "MPa", "Tensile modulus 2.1 GPa ISO 527"))
     assert (entry["value"], entry["unit"]) == (2.1, "GPa")
@@ -95,6 +104,13 @@ def test_a_row_over_two_lines_is_quoted_whole_and_no_further() -> None:
     row = result("vicat_softening", 57, "°C", "Vicat softening | 57 | °C | ISO 306", standard="HDT A, ISO 306")
     (entry,), _ = sent(row)
     assert (entry["source_quote"], entry["standard"]) == ("Vicat softening ISO 306 57 °C", "ISO 306")
+
+
+def test_the_standard_for_a_pieces_shape_is_not_the_tests() -> None:
+    quote = "Flexural strength dry ISO 178 MPTS ISO 3167 A MPa 145"
+    row = result("flexural_strength", 145, "MPa", quote, standard="ISO 178, ISO 3167", conditioning="dry")
+    (entry,), _ = sent(row)
+    assert (entry["standard"], entry["condition"]) == ("ISO 178", "dry")
 
 
 def test_what_the_database_does_not_take_says_why() -> None:

@@ -25,8 +25,8 @@ def says_moulded(text: str) -> bool:
 
 def says_injected(text: str) -> bool:
     """Whether a sheet's text speaks of injection moulded pieces at all: as Nobufil's column of
-    results headed "Injection", beside its column of printed ones."""
-    return says_moulded(text) or bool(re.search(r"\bInjection\b", text))
+    results headed "Injection", beside its column of printed ones, or LEHVOSS's "molded sample"."""
+    return says_moulded(text) or bool(re.search(r"\bInjection\b|\bmou?lded sample\b", text))
 
 
 def printed(result: Measurement, specimen_printed: bool, doubted: bool = False) -> bool:

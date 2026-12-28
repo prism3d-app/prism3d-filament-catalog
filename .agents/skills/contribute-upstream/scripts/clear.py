@@ -28,7 +28,7 @@ _NOT_RESULTS = (
     r"\d+(?:[.,]\d+)?\s*(?:k?J/m\s?[2²]|N/mm\s?[2²]|g/cm\s?[3³]|mm/min|mm/s|kg/cm\s?[2²]|°\s*C?/h)",
     r"(?:k?J/m|N/mm|g/cm|kg/cm)\s?\^?[2²3³]",
     r"[@(]?\s*\d+(?:[.,]\d+)?\s*(?:MPa|psi|kgf?|N|mm)\b\)?",
-    r"[@(,]\s*[-+]?\d+\s*°\s*C\)?",
+    r"[@(,]\s*[-+]?\d+\s*°\s*[CF]\)?",
     r"\(\s*\d+\s*°\s*\)",
 )
 _not_results = re.compile("|".join(_NOT_RESULTS), re.IGNORECASE)
@@ -40,6 +40,11 @@ _all_flat = re.compile(r"\bSpecimen Orientation:\s*X-?Y\b", re.IGNORECASE)
 #: The units of a result that is a temperature: a softening or a heat deflection.
 _DEGREES = ("°C", "°F")
 _edge = re.compile(r"\bX\s*[-‐–]?\s*Z\b|\bon[- ]edge\b", re.IGNORECASE)
+
+_moulded = re.compile(r"\bmou?lded\b|\binjection\b", re.IGNORECASE)
+_kept = re.compile(r"\bdry\b|\bconditioned\b", re.IGNORECASE)
+#: Results of the plastic before it foams, as FormFutura's "Mechanical properties (unfoamed)": a print of it is weaker.
+_unfoamed = re.compile(r"\bunfoamed\b", re.IGNORECASE)
 
 #: What a sheet calls each setting. One of another's words between a label and its number means the
 #: number may be the other's.
@@ -81,6 +86,10 @@ def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
         return "its row has a footnote"
     if not (entry.get("specimen") or {}).get("conditioning") and _anneal.search(_no_anneal.sub(" ", text)):
         return "the sheet speaks of annealing: were these pieces annealed?"
+    if _unfoamed.search(text):
+        return "the sheet's results are of the plastic before it foams"
+    if (why := _unsaid(entry, quote)) is not None:
+        return why
     if entry["property"].startswith("impact_strength") and not standard:
         return "the sheet names no standard, so Izod or Charpy is not said"
     if _condition.search(standard):
@@ -94,6 +103,15 @@ def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
         return "its row has another number"
     if entry["unit"] in _DEGREES and not _plain(entry, re.sub(r"[@(]?\s*\d+[.,]\d+\s*MPa\)?", " ", quote)):
         return "its row has another number"
+    return None
+
+
+def _unsaid(entry: Mapping[str, Any], quote: str) -> str | None:
+    """What the row says of its test pieces and the entry does not, or ``None``."""
+    if _moulded.search(quote) and (entry.get("specimen") or {}).get("process") != "moulded":
+        return "its row says the pieces were moulded, and the entry does not"
+    if _kept.search(quote) and not entry.get("condition"):
+        return "its row says how the pieces were kept, dry or conditioned, and the entry does not"
     return None
 
 

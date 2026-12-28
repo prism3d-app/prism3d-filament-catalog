@@ -93,6 +93,7 @@ def test_a_result_is_labelled_or_held() -> None:
 def test_says_moulded_or_injected() -> None:
     assert says_moulded("specimens were injection molded")
     assert not says_moulded("Printed, non-injection molded")
+    assert says_injected("HDT A ISO 75 molded sample °C 90")
     # In German and French.
     assert says_moulded("Typische Werte des Rohstoffs, gemessen an spritzgegossenen Prüfkörpern.")
     assert says_moulded("Non entaillé, 23°C, injection plastique")
