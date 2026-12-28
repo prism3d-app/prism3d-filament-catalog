@@ -29,6 +29,7 @@ def entry(quote: str, value: float, unit: str = "MPa", **more: Any) -> dict[str,
         entry("Izod Impact Stregth ISO 180/A kJ/M2 8", 8, "kJ/m2", property="impact_strength_notched"),
         entry("Zugfestigkeit DIN EN ISO 527 MPa 12,5", 12.5),
         entry("Vicat Softening Temperature (VST) ISO 306, 10N ℃ 95", 95, "°C", property="vicat_softening"),
+        entry("Charpy Notched @23° C (73° F) … Impact strength 18 KJ/m² ISO 179", 18, "kJ/m2"),
     ],
     ids=lambda each: str(each["source_quote"]),
 )

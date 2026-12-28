@@ -32,8 +32,9 @@ vocabulary: list[Term] = [
     _term(r"(stress|strength)\s*at\s*\d+\s*%", None),
     # Where the force peaks, before the piece breaks: neither yield nor break. FormFutura writes
     # "Elongation @Fmax."; extrudr "Elongation at strength", also "strenght", and "Tensile Elongation
-    # (Indentation Depth)", beside its "Nominal elongation at break".
-    _term(r"elongation\s*((@|at)\s*(f?max|stre(ngth|nght))|zM\b|\(indentation)", None),
+    # (Indentation Depth)", beside its "Nominal elongation at break"; LUVOCOM "Elongation εzM", its ε
+    # a symbol font's own character.
+    _term(r"elongation\s*((@|at)\s*(f?max|stre(ngth|nght))|[\ue000-\uf8ff]?zM\b|\(indentation)", None),
     # Nebula's sheets are in Polish, Filamentworld's in German and Arianeplast's in French.
     _term(r"melt\s*(mass[- ]?flow|flow|volume)?\s*(rate|index)|\bMF[RI]\b|indice\s*de\s*fluidit", "melt_flow_rate"),
     _term(r"glass\s*transition|\bTg\b|temperatura\s*zeszklenia|transition\s*vitreuse", "glass_transition", "thermal"),

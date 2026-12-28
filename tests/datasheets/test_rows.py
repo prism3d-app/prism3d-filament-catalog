@@ -641,7 +641,7 @@ def test_a_charpy_method_and_a_temperature_in_fahrenheit_are_no_results(row: str
 
 
 def test_elongation_at_the_greatest_stress_is_not_at_break() -> None:
-    assert read_row("Elongation zM ISO 527 MPTS ISO 3167 A % 3,6") == "skip"
+    assert read_row("Elongation \uf065zM ISO 527 MPTS ISO 3167 A % 3,6") == "skip"
 
 
 @pytest.mark.parametrize(

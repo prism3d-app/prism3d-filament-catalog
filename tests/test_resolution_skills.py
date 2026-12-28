@@ -69,6 +69,14 @@ def test_a_tables_header_and_row_are_quoted_without_what_is_between() -> None:
     assert [why for _, why, _ in left] == ["a repeat of a row already taken"]
 
 
+def test_a_notched_result_is_quoted_with_the_cell_that_says_so() -> None:
+    text = "Charpy Notched @23° C (73° F)\nTensile modulus - - -\nImpact strength 18 KJ/m² ISO 179"
+    sheet = entries.Sheet("https://example.test/a.pdf", "2026-12-24", text, str.lower)
+    cells = "Impact strength | 18 KJ/m² | ISO 179 | Charpy Notched @23° C (73° F)"
+    whole = "Charpy Notched @23° C (73° F) … Impact strength 18 KJ/m² ISO 179"
+    assert next(entries.quotes(sheet, cells)) == whole
+
+
 def test_a_value_goes_in_the_unit_the_sheet_prints() -> None:
     (entry,), _ = sent(result("tensile_modulus", 2100, "MPa", "Tensile modulus 2.1 GPa ISO 527"))
     assert (entry["value"], entry["unit"]) == (2.1, "GPa")

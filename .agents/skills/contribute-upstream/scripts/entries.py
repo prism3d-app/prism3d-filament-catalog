@@ -45,6 +45,8 @@ _shape = re.compile(r"[\s,]*\bISO 3167(?:\s+A)?\b")
 MOST_LINES = 3
 #: How much longer than our quote the sheet's row may be: longer, it holds other rows too.
 MOST_LONGER = 1.3
+#: What makes an impact result a notched one: a quote without it does not show which it is.
+_notched = re.compile(r"notch", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -128,12 +130,23 @@ def _why_not(result: Mapping[str, Any], name: str) -> str | None:
 
 
 def quotes(sheet: Sheet, quote: str) -> Iterator[str]:
-    """What may be the row on the sheet our ``quote`` is of, closest first: its cells in a row; from
+    """What may be the row on the sheet our ``quote`` is of (:func:`_rows`), but for one that leaves out
+    that the piece was notched."""
+    notched = _notched.search(quote)
+    return (row for row in _rows(sheet, quote) if not notched or _notched.search(row))
+
+
+def _rows(sheet: Sheet, quote: str) -> Iterator[str]:
+    """What may be the row on the sheet our ``quote`` is of, closest first: its cells in a row; all but
+    its last in a row, and that one where it is, as FormFutura's sheets of 2016 have a test's condition; from
     its label to the end of that line, or of one of the next, when that holds little beyond the row; or each
     where it is, as a table's header and a row of it are apart, with the "…" the database splits a quote at."""
     cells = quote.split("|")
     if (row := sheet.printed("".join(cells))) is not None:
         yield row
+    row, last = (next(sheet.find(words), None) for words in ("".join(cells[:-1]), cells[-1]))
+    if row is not None and last is not None:
+        yield " … ".join(_line(sheet.text[start:end]) for start, end in sorted((row, last)))
     labels = [start for start, _ in sheet.find(cells[0])]
     for lines in range(1, MOST_LINES + 1):
         for start in labels:

@@ -28,7 +28,7 @@ _NOT_RESULTS = (
     r"\d+(?:[.,]\d+)?\s*(?:k?J/m\s?[2²]|N/mm\s?[2²]|g/cm\s?[3³]|mm/min|mm/s|kg/cm\s?[2²]|°\s*C?/h)",
     r"(?:k?J/m|N/mm|g/cm|kg/cm)\s?\^?[2²3³]",
     r"[@(]?\s*\d+(?:[.,]\d+)?\s*(?:MPa|psi|kgf?|N|mm)\b\)?",
-    r"[@(,]\s*[-+]?\d+\s*°\s*C\)?",
+    r"[@(,]\s*[-+]?\d+\s*°\s*[CF]\)?",
     r"\(\s*\d+\s*°\s*\)",
 )
 _not_results = re.compile("|".join(_NOT_RESULTS), re.IGNORECASE)
