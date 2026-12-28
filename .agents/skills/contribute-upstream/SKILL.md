@@ -10,8 +10,9 @@ prepare it, show it, and open it once they say so.
 
 The weekly [upstream workflow](../../../.github/workflows/upstream.yml) sends what is clear without anyone
 reading the sheets, from the operator's account and at the operator's request, with the terms accepted for it. It
-opens one pull request a maker, ten a week at most, and fills empty fields only. What it was unsure of is in an issue, "Check values for the
-Open Filament Database: <maker>": those values, and every correction, are sent by the steps below. Its rules are in
+opens one pull request a maker, ten a week at most, those with the most values first, and fills empty fields
+only. What it was unsure of is in an issue, "Check values for the Open Filament Database: <maker>": those values,
+and every correction, are sent by the steps below. Its rules are in
 `scripts/clear.py`: when a value it sent turns out wrong, add what gave it away there, with a test.
 
 ## Before anything leaves this machine

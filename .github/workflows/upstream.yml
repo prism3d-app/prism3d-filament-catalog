@@ -1,8 +1,8 @@
 name: upstream
-# Sends makers' data sheet values to the Open Filament Database each week, one pull request a maker, from the
-# operator's account and fork, and opens an issue here for the values a person should look at first
-# (.agents/skills/contribute-upstream/scripts/propose.py). It fills empty fields only: a correction to a value
-# the database has is never sent from here.
+# Sends makers' data sheet values to the Open Filament Database each week, one pull request a maker, those
+# with the most values first, from the operator's account and fork, and opens an issue here for the values a
+# person should look at first (.agents/skills/contribute-upstream/scripts/propose.py). It fills empty fields
+# only: a correction to a value the database has is never sent from here.
 on:
   # Weekly, Tuesday, at an hour that isn't on the hour, when GitHub's scheduler is busiest.
   schedule:

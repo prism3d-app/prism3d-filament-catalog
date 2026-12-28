@@ -200,10 +200,10 @@ def test_lists_what_a_person_should_look_at(propose: ModuleType) -> None:
 
 
 @pytest.mark.parametrize("most", [1, 2, 9])
-def test_takes_the_first_makers_with_something_clear(
+def test_takes_the_makers_with_the_most_clear(
     propose: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, most: int
 ) -> None:
-    makers = {"a": "Broken", "b": "claimed", "c": "Dull", "d": "earlier", "e": "Fine", "f": "Later"}
+    makers = {"a": "Broken", "b": "claimed", "c": "Dull", "d": "earlier", "e": "Fine", "f": "Later", "g": "Most"}
     paths = {at: f"data/{maker.lower()}/PLA/pla/filament.json" for at, maker in makers.items()}
     for path in paths.values():
         (tmp_path / path).parent.mkdir(parents=True)
@@ -219,7 +219,10 @@ def test_takes_the_first_makers_with_something_clear(
         asked.append(record["brand"])
         if record["brand"] == "Broken":
             raise propose.Unread("HTTP 503")
-        return done(added={"density": 1.24} if record["brand"] in ("Fine", "Later") else {})
+        clear = {"Fine": 1, "Later": 1, "Most": 2}.get(record["brand"], 0)
+        if clear:
+            (tmp_path / paths[record["filament"]]).write_text("filled")
+        return done(added=dict.fromkeys(("density", "dry_time")[:clear], 1))
 
     monkeypatch.setattr(propose, "fill", fill)
     records = [{"filament": at, "brand": maker, "name": "PLA"} for at, maker in makers.items()]
@@ -228,8 +231,10 @@ def test_takes_the_first_makers_with_something_clear(
         {"title": "Add Fine data sheet links", "files": [{"path": paths["e"]}]},
     ]
     found = propose.propose(database, records, propose.sent_before(pulls), most)
-    assert [(maker, len(filled)) for maker, filled in found] == [("Fine", 1), ("Later", 1)][:most]
-    assert asked == ["Broken", "Dull", "Fine", "Later"][: 2 + most]
+    assert [(maker, len(filled)) for maker, filled in found] == [("Most", 1), ("Fine", 1), ("Later", 1)][:most]
+    assert asked == ["Broken", "Dull", "Fine", "Later", "Most"]
+    filled = {maker for at, maker in makers.items() if (tmp_path / paths[at]).read_text() == "filled"}
+    assert filled == {maker for maker, _ in found}
 
 
 @pytest.mark.parametrize(
