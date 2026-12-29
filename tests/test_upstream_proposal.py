@@ -48,6 +48,10 @@ def _modulus(value: float, unit: str = "MPa") -> dict[str, Any]:
         entry("Zugfestigkeit DIN EN ISO 527 MPa 12,5", 12.5),
         entry("Vicat Softening Temperature (VST) ISO 306, 10N ℃ 95", 95, "°C", property="vicat_softening"),
         entry("Charpy Notched @23° C (73° F) … Impact strength 18 KJ/m² ISO 179", 18, "kJ/m2"),
+        entry(
+            "(X-Y) Izod Impact Strength ISO 180 23℃ KJ/m2 10±3", 10, "kJ/m2", property="impact_strength", plus_minus=3
+        ),
+        entry("Vicat Softening Temp. ISO 306 5kg, 50℃/h ℃ 54", 54, "°C", property="vicat_softening"),
     ],
     ids=lambda each: str(each["source_quote"]),
 )
@@ -95,6 +99,8 @@ def test_a_standard_of_its_own_test_or_one_not_known_holds_nothing(name: str, st
             "",
             "another kind of test's",
         ),
+        (entry("Izod ISO 180 -20℃ KJ/m2 4", 4, "kJ/m2", property="impact_strength"), "", "another number"),
+        (entry("Izod ISO 180 23℃ KJ/m2 10 4", 10, "kJ/m2", property="impact_strength"), "", "another number"),
         (_modulus(16596), "", "a modulus above 15000 MPa"),
         (_modulus(16.6, "GPa"), "", "a modulus above 15000 MPa"),
     ],
@@ -197,6 +203,10 @@ def test_one_number_is_clear_as_an_upper_limit_or_as_the_whole_fan_speed(text: s
         ("Fan Speed max. 15%", {"min_fan_speed": 15, "max_fan_speed": 15}),
         ("Fan Speed 100%", {"max_fan_speed": 100}),
         ("Fan Speed 0-100%", {"min_fan_speed": 100, "max_fan_speed": 100}),
+        (
+            "Test specimens were printed at a printing speed of 50-200 mm/s and 0.2 mm layers.",
+            {"min_print_speed": 50, "max_print_speed": 200},
+        ),
     ],
 )
 def test_one_number_that_could_mean_something_else_is_held(text: str, settings: dict[str, float]) -> None:
