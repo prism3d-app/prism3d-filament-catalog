@@ -24,17 +24,30 @@ _number = re.compile(r"\d+(?:[.,]\d+)*")
 #: The numbers of a row that are no result: a standard's, a load, a temperature, a rate, a thickness, a
 #: test's own direction, and the unit's.
 _NOT_RESULTS = (
-    r"(?:\b|(?<=[A-Z]))(?:DIN|EN|ISO|ASTM|GB\s*/?\s*T|IEC|JIS|UL|BS|NF)\s*(?:EN\s*|ISO\s*)*[A-Z]?\s*\d+(?:[-/:.]\s*\w+)*",
+    r"(?:\b|(?<=[A-Z]))(?:DIN|EN|ISO|ASTM|GB\s*/?\s*T|IEC|JIS|UL|BS|NF)\s*(?:EN\s*|ISO\s*)*[A-Z]?\s*\d+(?:[-/:.]\s*-?\w+)*(?:\s+1e[AU]\b)?",
     r"\b[DE]\s?\d{3,4}(?:-\w+)?\b",
     r"\bTy(?:pe?|p)\.?\s*\w+",
     r"\d+(?:[.,]\d+)?\s*(?:k?J/m\s?[2²]|N/mm\s?[2²]|g/cm\s?[3³]|mm/min|mm/s|kg/cm\s?[2²]|°\s*C?/h)",
     r"(?:k?J/m|N/mm|g/cm|kg/cm)\s?\^?[2²3³]",
     r"[@(]?\s*\d+(?:[.,]\d+)?\s*(?:MPa|psi|kgf?|N|mm)\b\)?",
-    r"[@(,]\s*[-+]?\d+\s*°\s*[CF]\)?",
+    r"[@(,]\s*[-+]?\d+\s*[°º]\s*[CF]\)?",
+    r"\b\d+\s*[x×]\s*\d+\s*[x×]\s*\d+(?:\s*mm)?",
     r"\d+\s*℃\s*/\s*h",
     r"\(\s*\d+\s*°\s*\)",
 )
+#: A load as FormFutura writes it: "HDT B (0.45mn/m2) 63°C".
+_load = re.compile(r"[@(]?\s*\d+[.,]\d+\s*(?:MPa|MN/\s?m\s?[2²])\)?", re.IGNORECASE)
+_HALVES = {"impact_strength": "whole", "impact_strength_notched": "notched"}
+#: Bambu Lab's row of two results: "Impact Strength (X-Y) ISO 179 31.5 ± 2.2 kJ/m²; 6.2 ± 1.8 kJ/m² (notched)".
+_whole_and_notched = re.compile(
+    r"(?P<whole>\d+(?:\.\d+)?\s*±\s*\d+(?:\.\d+)?\s*kJ/\s?m²)\s*[;；]?\s*"
+    r"(?P<notched>\d+(?:\.\d+)?\s*±\s*\d+(?:\.\d+)?\s*(?:kJ/\s?m²)?)\s*[(（]notched[)）]",
+    re.IGNORECASE,
+)
 _not_results = re.compile("|".join(_NOT_RESULTS), re.IGNORECASE)
+#: What the text of any sheet has: a temperature or a strength. One that is a picture has none, nor has the shop's
+#: page that comes for some of ROSA3D's.
+_measured = re.compile(r"\d\s*(?:°|º|˚|℃|MPa\b)", re.IGNORECASE)
 #: The room's temperature, a condition in the row of a result that is none: "ISO 180 23℃ KJ/m2 10±3".
 _room = re.compile(r"(?<![\d.,-])2[0-5]\s*(?:°\s*C|℃)")
 _condition = re.compile(r"\d\s*(?:°|℃)|mm/min|mm/s", re.IGNORECASE)
@@ -89,7 +102,7 @@ WORDS = {
     "print_temperature": r"nozzle|extru\w*|hot[- ]?end|print(?:ing)?\s+temp\w*|düse\w*|drucktemperatur",
     "bed_temperature": r"\bbed\b|build\s*plate|platform|heated\s+plate|druckbett|heizbett",
     "chamber_temperature": r"chamber|enclosure|bauraum",
-    "fan_speed": r"\bfans?\b|cooling|lüfter\w*",
+    "fan_speed": r"\bfans?\b(?:\s+speed)?|cooling|lüfter\w*",
     "print_speed": r"(?:print(?:ing)?|travel)\s*speed|\bspeed\b|geschwindigkeit",
     "dry": r"\bdry\w*|trockn\w*",
     "density": r"densit\w*|specific\s+gravity|dichte",
@@ -99,6 +112,33 @@ _LABELS = {
     "fan_speed": r"(?:cooling\s+)?fan(?:\s+(?:speed|size|cooling))?",
     "print_speed": r"print(?:ing)?\s+speed",
 }
+#: A fan that stays off, which is no speed at all. "off for the first few layers" and "off or very low" say more.
+_fan_off = re.compile(r"\bfan(?:\s+speed)?\s*[:：]?\s*off\b(?!\s+(?:or|for|in|during|at)\b)", re.IGNORECASE)
+#: Speeds given for each range of the nozzle's temperature: SUNLU's "Speed mm/s 250-270 50-100 270-290 100-200" and
+#: Inslogic's "Printing Speed 240-250 °C at 50-100 mm/s 250-260 °C at 100-200 mm/s".
+_AT_HEAT = (
+    r"[1-4]\d\d\s*[-–]\s*[1-4]\d\d\s*(?:°\s*C|℃)?\s*(?:at|[,，])?\s*"
+    r"([≤≦<＜]\s*\d+|\d+\s*[-–]\s*\d+)(?![\d.,]*\d|\s*(?:°|℃|%))\s*(?:mm/s)?"
+)
+_speeds_by_heat = re.compile(
+    rf"(?<!retraction )(?<!travel )\bspeed\s*(?:\(?mm/s\)?)?\s*((?:{_AT_HEAT}\s*)+)(?!\s*[≤≦<＜]?\d)", re.IGNORECASE
+)
+_at_heat = re.compile(_AT_HEAT, re.IGNORECASE)
+#: eSUN's row of labels before a row of values, whose units tell them apart: "Fan Speed Printing Speed 190-230℃
+#: 45-60°C 100% 40-100mm/s".
+_speed_after_labels = re.compile(
+    r"\bprinting speed\s+(?:\d+\s*-\s*\d+\s*(?:°\s*C|℃)\s*){2}(?:\d+\s*-\s*)?\d+\s*%\s*(\d+\s*-\s*\d+)\s*mm/s",
+    re.IGNORECASE,
+)
+#: The nozzles a sheet names by size: "Nozzle Size 0.2, 0.4 (recommended), 0.6 mm", "Nozzle: ≥ 0.15mm",
+#: "Nozzle .4 mm or larger" and "nozzle diameter 0.4-1.0 mm". "Based on a 0.4 mm nozzle" is about its settings.
+_nozzles = re.compile(
+    r"\bnozzle(?:\s+(?:size|diameter))?\s*[:：]?\s*"
+    r"(?:≥\s*(?P<least>\d*\.?\d+)|(?P<larger>\d*\.\d+)\s*mm\s+or\s+larger"
+    r"|(?<=[ezr:： ])(?P<sizes>\d*\.\d+(?:\s*mm)?(?:\s*\(\s*recommended\s*\))?"
+    r"(?:\s*(?:[,，/–-]|to)\s*\d*\.\d+(?:\s*mm)?(?:\s*\(\s*recommended\s*\))?)+))",
+    re.IGNORECASE,
+)
 #: What makes one number the most of a range.
 _LIMIT = r"[<≤＜]|up\s+to|max(?:imum)?\b\.?"
 #: How far a setting's numbers may be from its label, in characters.
@@ -112,6 +152,7 @@ def _values(text: str) -> list[float]:
 #: Why a value waits when no person needs to decide on it: a link the database lacks, or a rule this file does.
 NO_LINK = "the database links no sheet for this filament"
 OTHER_SHEET = "read from another sheet than the database links"
+NO_TEXT = "its sheet is a picture, or a page without it: there is no text to check it against"
 ANNEALED = "the sheet speaks of annealing: were these pieces annealed?"
 CONDITION = "a test condition is part of the standard's name"
 NO_DIRECTION = "the sheet says how its pieces lay, and the value has no direction"
@@ -122,6 +163,7 @@ NO_WORDS = "no plain label and number for it in the sheet's text"
 WAITING = (
     NO_LINK,
     OTHER_SHEET,
+    NO_TEXT,
     ANNEALED,
     CONDITION,
     NO_DIRECTION,
@@ -157,6 +199,8 @@ def conditioned(entry: dict[str, Any], text: str) -> dict[str, Any]:
 def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
     """Why a person should look at an entry before it is sent, or ``None``. ``text`` is the sheet's."""
     quote, standard = str(entry["source_quote"]), str(entry.get("standard") or "")
+    if entry["property"] in _HALVES:  # Of a row with both, the half that is this one.
+        quote = _whole_and_notched.sub(lambda both: both[_HALVES[entry["property"]]], quote)
     if _footnote.search(re.sub(r"m\s?[²³]", "", quote)):
         return "its row has a footnote"
     if not (entry.get("specimen") or {}).get("conditioning") and _anneal.search(_no_anneal.sub(" ", text)):
@@ -178,7 +222,7 @@ def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
         return "its direction may be on edge (XZ) or upright (Z)"
     if entry["unit"] not in _DEGREES and not _plain(entry, _room.sub(" ", quote)):
         return OTHER_NUMBER
-    if entry["unit"] in _DEGREES and not _plain(entry, re.sub(r"[@(]?\s*\d+[.,]\d+\s*MPa\)?", " ", quote)):
+    if entry["unit"] in _DEGREES and not _plain(entry, _load.sub(" ", quote)):
         return OTHER_NUMBER
     return _too_much(entry)
 
@@ -272,12 +316,50 @@ def one_number(field: str, value: float, text: str, limit: bool) -> str | None:
     the setting another number too, as for how its test pieces were printed."""
     lead = rf"[\s:：|]*(?:\[[^\]]*\]\s*)?({_LIMIT})?\s*"
     given = re.compile(
-        rf"(?<![\w-])(?:{_LABELS[field]}){lead}(\d+(?:[.,]\d+)?)(?:\s*(?:%|\(?mm/s\)?))?(\s*[-‐–—−~(*]|\d)?",
+        rf"(?<![\w-])(?:{_LABELS[field]}){lead}(\d+(?:[.,]\d+)?)(?:\s*(?:%|\(?mm/s\)?))?(\s*[-‐–—−~(*](?!\s?based\b)|\d)?",
         re.IGNORECASE,
     )
     found = [each for each in given.finditer(text) if bool(each[1]) or not limit]
     same = all(_values(each[2]) == [value] and bool(each[1]) == limit and not each[3] for each in found)
     return " ".join(found[0][0].split()) if found and same else None
+
+
+def fan_off(text: str) -> str | None:
+    """Where the sheet says the fan stays off."""
+    found = _fan_off.search(" ".join(text.split()))
+    return found[0] if found else None
+
+
+def speeds(ends: Mapping[str, float], text: str) -> str | None:
+    """Where the sheet gives the print speeds by the nozzle's temperature, or after its other settings, when the
+    least and the most of them are ``ends``, a ``min`` and a ``max``. ``None`` when nowhere, and when it gives two."""
+    text = " ".join(_pieces.sub(". ", text).split())
+    given: dict[str, list[str]] = {}
+    for table in _speeds_by_heat.finditer(text):
+        given[table[0].strip()] = _at_heat.findall(table[1])
+    for row in _speed_after_labels.finditer(text):
+        given[row[0]] = [row[1]]
+    if not given:
+        return None
+    for ranges in given.values():
+        lows = [_values(each)[0] for each in ranges if len(_values(each)) == 2]
+        said = {"max": max(_values(each)[-1] for each in ranges)}
+        if len(lows) == len(ranges):
+            said["min"] = min(lows)
+        if said != dict(ends):
+            return None
+    return next(iter(given))
+
+
+def least_nozzle(value: float, text: str) -> str | None:
+    """Where the sheet names the nozzles to print with, when the smallest of them is ``value``."""
+    found = list(_nozzles.finditer(" ".join(text.split())))
+    least = [min(float(each) for each in re.findall(r"\d*\.?\d+", one[1] or one[2] or one[3])) for one in found]
+    return found[0][0].strip() if found and set(least) == {value} else None
+
+
+def _ends(field: str, settings: Mapping[str, float]) -> dict[str, float]:
+    return {end: settings[name] for end in ("min", "max") if (name := f"{end}_{field}") in settings}
 
 
 def settings_words(settings: Mapping[str, float], text: str) -> tuple[dict[str, str], dict[str, str]]:
@@ -290,20 +372,24 @@ def settings_words(settings: Mapping[str, float], text: str) -> tuple[dict[str, 
         if field in ("dry_temperature", "dry_time"):
             both = [settings[each] for each in ("dry_temperature", "dry_time") if each in settings]
             words = words_of("dry", both, text) or words_of("dry", both[::-1], text)
+        elif name == "min_nozzle_diameter":
+            words = least_nozzle(settings[name], text)
         elif field not in WORDS:
             unclear[name] = NOT_LOOKED_FOR
             continue
+        elif field == "print_speed" and (table := speeds(_ends(field, settings), text)) is not None:
+            words = table
         elif field in _LABELS and len(ends) == 1 and name.startswith("max_"):
             words = one_number(field, ends[0], text, limit=True)
         elif field == "fan_speed" and len(ends) == 2 and ends[0] == ends[1]:
-            words = one_number(field, ends[0], text, limit=False)
+            words = one_number(field, ends[0], text, limit=False) or (fan_off(text) if ends[0] == 0 else None)
         elif field != "density" and (len(ends) < 2 or ends[0] == ends[1]):
-            unclear[name] = ONE_NUMBER
+            unclear[name] = ONE_NUMBER if _measured.search(text) else NO_TEXT
             continue
         else:
             words = words_of(field, ends or [settings[name]], text)
         if words is None:
-            unclear[name] = NO_WORDS
+            unclear[name] = NO_WORDS if _measured.search(text) else NO_TEXT
         else:
             clear[name] = words
     return clear, unclear
