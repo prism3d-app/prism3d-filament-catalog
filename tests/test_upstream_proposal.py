@@ -513,6 +513,30 @@ def test_takes_the_makers_with_the_most_clear(
     assert filled == {maker for maker, _ in found}
 
 
+def test_sends_only_the_maker_named(propose: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    paths = {maker: f"data/{maker.lower()}/PLA/pla/filament.json" for maker in ("Few", "Many")}
+    for path in paths.values():
+        (tmp_path / path).parent.mkdir(parents=True)
+        (tmp_path / path).write_text("{}")
+    (tmp_path / "ofd").mkdir()
+    (tmp_path / "ofd/brand_claims.json").write_text('{"claims": {}}')
+    database: Any = ModuleType("database")
+    database.root, database.paths = tmp_path, paths
+
+    def fill(_database: object, record: dict[str, Any], **_: object) -> dict[str, Any]:
+        (tmp_path / paths[record["brand"]]).write_text("filled")
+        return done(added={"density": 1} if record["brand"] == "Few" else {"density": 1, "dry_time": 8})
+
+    monkeypatch.setattr(propose, "fill", fill)
+    records = [{"filament": maker, "brand": maker, "name": "PLA"} for maker in paths]
+    found, read, _ = propose.propose(database, records, set(), 1, only="Few")
+    assert [maker for maker, _ in found] == ["Few"]
+    assert set(read) == {"Few", "Many"}
+    assert [(tmp_path / path).read_text() for path in paths.values()] == ["filled", "{}"]
+    with pytest.raises(SystemExit, match="no maker 'Other' to send: name one of Few, Many"):
+        propose.propose(database, records, set(), 1, only="Other")
+
+
 @pytest.mark.parametrize(
     ("error", "raised"), [("Unread", SystemExit), ("KeyError", KeyError)], ids=["no sheet can be read", "a bug"]
 )
