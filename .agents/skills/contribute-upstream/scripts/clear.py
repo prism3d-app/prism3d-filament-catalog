@@ -27,6 +27,16 @@ _no_anneal = re.compile(
 #: Fiberon's label for how to anneal a print, and the "N/A" after how to dry it, where it is not to be.
 _anneal_label = re.compile(r"\bAnnealing temp\. and time\b", re.IGNORECASE)
 _anneal_none = re.compile(r"\d\s*°\s*C\s*/\s*\d+\s*H\s+N/A\b", re.IGNORECASE)
+#: Polymaker's list of how its pieces were made, and its advice on annealing a print. A sheet of its whose pieces
+#: were annealed says so beside the results, so by the operator's decision a list without it leaves them as printed.
+_making = re.compile(
+    r"\bHOW TO MAKE SPECIMENS Printing temperature (?:(?!anneal).){0,200}?\bCooling fan\b", re.IGNORECASE
+)
+_anneal_advice = re.compile(
+    r"\bIt is recommended to anneal the printed part right after the printing process\b"
+    r"|\bAnnealing settings?:? \d+\s*[°˚]\s*C for \d+\s*h\b",
+    re.IGNORECASE,
+)
 #: A sheet saying how all its pieces were annealed, as Bambu Lab's and Fiberon's do.
 _all_annealed = re.compile(
     r"\bAll (?:the )?specimens were (annealed(?: and dried)?) at (\d+)\s*[°˚]\s*C for (\d+)\s*h(?:ours?)?\b"
@@ -251,6 +261,8 @@ def _speaks_of_annealing(text: str) -> bool:
     text = _no_anneal.sub(" ", " ".join(text.split()))
     if _anneal_none.search(text):
         text = _anneal_label.sub(" ", text)
+    if _making.search(text):
+        text = _anneal_advice.sub(" ", text)
     return _anneal.search(text) is not None
 
 
