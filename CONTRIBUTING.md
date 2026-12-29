@@ -12,6 +12,10 @@ Search the [open issues](https://github.com/prism3d-app/prism3d-filament-catalog
 
 The catalog combines the Open Filament Database, OpenPrintTag, and makers' specifications. Tell us which source is wrong if you know. A catalog bug can be reported here; an upstream correction belongs with its source. Do not open a second report with an upstream project if one already exists.
 
+## Changes that affect readers
+
+Correcting a value or fixing a sheet reader stays here. Before changing the published schema, artifact identity or how readers interpret source credits, follow [Prism3D architecture review](https://github.com/prism3d-app/prism3d-architecture/blob/main/CONTRIBUTING.md#architecture-review). Use the [catalog walkthrough](https://github.com/prism3d-app/prism3d-architecture/blob/main/docs/catalog.md) to identify affected readers. Agree on how they will check the new format and reject incompatible data before publication. Link the decision and consumer checks in the PR.
+
 ## Run checks locally
 
 Install [uv](https://docs.astral.sh/uv/) and a system Python 3.14 that links `libsqlite3` dynamically. DoltLite does not work with uv's standalone Python build. See [Reading sheets](README.md#reading-sheets) for setup and commands.
