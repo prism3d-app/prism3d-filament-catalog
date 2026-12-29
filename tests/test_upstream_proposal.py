@@ -586,3 +586,17 @@ def test_the_weeks_limit_is_for_scheduled_runs(event: str, most: int, count: int
         ["/bin/bash", "-c", f"{lines}\necho $left"], env=env, capture_output=True, text=True, check=True
     )
     assert ran.stdout.strip() == str(left)
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("Drying Guidance 50 °C for 8–12 h", False),
+        ("Drying 50 °C, 8 h - 12 h", False),
+        ("Drying 50℃ 8~12h", False),
+        ("Drying Guidance 50 °C for 8 h. Print Speed 40-300 mm/s", True),
+    ],
+)
+def test_a_range_of_drying_times_is_held(text: str, said: bool) -> None:
+    given = {"dry_temperature": 50, "dry_time": 8}
+    assert (set(clear.settings_words(given, text)[0]) == set(given)) is said

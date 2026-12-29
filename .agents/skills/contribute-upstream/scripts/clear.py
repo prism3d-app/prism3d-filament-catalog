@@ -303,6 +303,11 @@ def words_of(name: str, values: list[float], text: str) -> str | None:
         found = list(_number.finditer(after))[: len(values)]
         if [value for each in found for value in _values(each[0])] != values:
             continue
+        # "50 °C for 8–12 h" gives no one time to dry it for.
+        if name == "dry" and re.match(
+            r"\s*(?:h(?:ours?)?|°\s*C|℃)?\s*(?:[-‐–—~～]|to\b)\s*\d", after[found[-1].end() :]
+        ):
+            continue
         between = after[: found[-1].end()]
         if not any(re.search(words, between, re.IGNORECASE) for words in others):
             tail = re.match(r"\s*(?:°\s*[CF]?|℃|%|mm/s|h\w*|g/cm\s?[3³])?", after[found[-1].end() :])
