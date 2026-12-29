@@ -14,12 +14,36 @@ from urllib.parse import urlsplit
 #: A mark that sends the reader to a footnote, which may say how the pieces were made or annealed.
 _footnote = re.compile(r"[*†‡¹²³]")
 _anneal = re.compile(r"anneal|temper(?:ed|n)|getempert|heat[- ]treat", re.IGNORECASE)
-#: What speaks of no annealed piece: a glass print bed, and Polymaker's "Annealing setting -", which is none.
-_no_anneal = re.compile(r"\btempered glass|\bannealing settings?\s*[:：]?\s*[-–](?!\s*\d)", re.IGNORECASE)
-#: A sheet saying how all its pieces were annealed, as Bambu Lab's do.
-_all_annealed = re.compile(
-    r"\bAll the specimens were (annealed(?: and dried)?) at (\d+)\s*[°˚]\s*C for (\d+)\s*h(?:ours?)? before testing\b"
+#: What speaks of no annealed piece: a glass print bed, Polymaker's "Annealing setting -", which is none, and Bambu
+#: Lab's advice on annealing a print, whose sheets say so of the pieces where they were annealed. The text of
+#: some of those has spaces and lost letters in its words: "I f annealing treatment is reuired f or the printed parts".
+_no_anneal = re.compile(
+    r"\btempered glass|\bannealing settings?\s*[:：]?\s*[-–](?!\s*\d)"
+    r"|\bIt.?s not recommended to anneal prints of [^.]*\.(?:\s*If you do want to anneal them,[^.]*\.)?"
+    r"|\bWhen drying the filament and annealing the prints\b"
+    r"|\bI ?f annealing treatment is re\w*ired f ?or the printed parts,.{0,700}?\bor annealing models\b",
+    re.IGNORECASE,
 )
+#: Fiberon's label for how to anneal a print, and the "N/A" after how to dry it, where it is not to be.
+_anneal_label = re.compile(r"\bAnnealing temp\. and time\b", re.IGNORECASE)
+_anneal_none = re.compile(r"\d\s*°\s*C\s*/\s*\d+\s*H\s+N/A\b", re.IGNORECASE)
+#: A sheet saying how all its pieces were annealed, as Bambu Lab's and Fiberon's do.
+_all_annealed = re.compile(
+    r"\bAll (?:the )?specimens were (annealed(?: and dried)?) at (\d+)\s*[°˚]\s*C for (\d+)\s*h(?:ours?)?\b"
+)
+#: A sheet with pieces kept two ways, as Fiberon's "immerged in water at 60°C for 48h prior to testing".
+_soaked = re.compile(r"\bimmer[gs]ed in water\b", re.IGNORECASE)
+#: A sheet with results of pieces that were not annealed.
+_as_printed = re.compile(r"\bas[- ]printed\b|\b(?:un|not )annealed\b", re.IGNORECASE)
+#: Siraya Tech's table with a column for each, the first of pieces not annealed: "Measure (unannealed) Measure
+#: (annealed) Method". It ends where the next begins.
+_first_unannealed = re.compile(
+    r"\bproperties (?:\(method\) )?(?:measure )?\(?unannealed\)? (?:(?:measure )?\(?annealed\)? )?method "
+    r"(.*?)(?=\b(?:other|mechanical) properties\b|$)",
+    re.IGNORECASE,
+)
+#: What a label may have a number in: its load.
+_label_load = re.compile(r"\([^)]*\)|@\s*\d+(?:\.\d+)?\s*mp\s?a\b", re.IGNORECASE)
 _number = re.compile(r"\d+(?:[.,]\d+)*")
 #: The numbers of a row that are no result: a standard's, a load, a temperature, a rate, a thickness, a
 #: test's own direction, and the unit's.
@@ -71,6 +95,8 @@ _unfoamed = re.compile(r"\bunfoamed\b", re.IGNORECASE)
 MOST_NOTCHED = 100
 #: The most a modulus is taken for, in MPa: Inslogic's PA6-GF25 is given as 16,596, more than any carbon fiber nylon.
 MOST_MODULUS = 15_000
+#: How an entry says its piece was not annealed, where the sheet has results of pieces that were.
+NOT_ANNEALED = "not annealed"
 #: What a unit of stiffness is in MPa.
 _IN_MPA = {"MPa": 1.0, "GPa": 1000.0, "psi": 0.00689476, "ksi": 6.89476}
 
@@ -189,11 +215,43 @@ def annealed_as(text: str) -> str | None:
     return said.pop() if len(said) == 1 else None
 
 
+def _not_annealed(entry: Mapping[str, Any], text: str) -> bool:
+    """Whether the entry is the first number of its row, in a table whose first column is of pieces not annealed."""
+    value, tables = float(entry["value"]), _first_unannealed.findall(" ".join(text.split()))
+    for part in str(entry["source_quote"]).split("…"):
+        row = " ".join(part.split())
+        found = next((each for each in _number.finditer(_blank_loads(row)) if _values(each[0]) == [value]), None)
+        if found is None or found.start() == 0 or _number.search(_blank_loads(row)[: found.start()]):
+            continue
+        return any(row[: found.end()].lower() in table.lower() for table in tables)
+    return False
+
+
+def _blank_loads(row: str) -> str:
+    """A row without the numbers in its label, each other character where it was."""
+    return _label_load.sub(lambda load: " " * len(load[0]), row)
+
+
 def conditioned(entry: dict[str, Any], text: str) -> dict[str, Any]:
-    """An entry with how the sheet says all its pieces were annealed, when it says so and the piece was printed."""
-    specimen, how = entry.get("specimen") or {}, annealed_as(text)
-    printed = specimen.get("process") == "printed"
-    return {**entry, "specimen": {**specimen, "conditioning": how}} if printed and how else entry
+    """An entry with how the sheet says its piece was annealed: as all of them were, when it was printed, or not
+    at all, when it is of that column. What the sheet leaves open stays so: of pieces kept two ways, one whose
+    row says neither, and of a sheet with pieces as printed too, one it does not call annealed."""
+    specimen = entry.get("specimen") or {}
+    if _not_annealed(entry, text):
+        return {**entry, "specimen": {**specimen, "conditioning": NOT_ANNEALED}}
+    how = annealed_as(text)
+    kept = entry.get("condition") or not _soaked.search(text)
+    annealed = not _as_printed.search(text) or "(annealed)" in str(entry["source_quote"])
+    said = how and specimen.get("process") == "printed" and kept and annealed
+    return {**entry, "specimen": {**specimen, "conditioning": how}} if said else entry
+
+
+def _speaks_of_annealing(text: str) -> bool:
+    """Whether the sheet may say of its pieces that they were annealed."""
+    text = _no_anneal.sub(" ", " ".join(text.split()))
+    if _anneal_none.search(text):
+        text = _anneal_label.sub(" ", text)
+    return _anneal.search(text) is not None
 
 
 def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
@@ -203,7 +261,7 @@ def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
         quote = _whole_and_notched.sub(lambda both: both[_HALVES[entry["property"]]], quote)
     if _footnote.search(re.sub(r"m\s?[²³]", "", quote)):
         return "its row has a footnote"
-    if not (entry.get("specimen") or {}).get("conditioning") and _anneal.search(_no_anneal.sub(" ", text)):
+    if not (entry.get("specimen") or {}).get("conditioning") and _speaks_of_annealing(text):
         return ANNEALED
     if _unfoamed.search(text):
         return "the sheet's results are of the plastic before it foams"
