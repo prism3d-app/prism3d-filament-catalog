@@ -15,11 +15,20 @@ import gzip
 import json
 import urllib.request
 from collections import defaultdict
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
 
-from clear import above_most, annealed_as, below_least, conditioned, laid, settings_words, swapped_loads, unclear_entry  # type: ignore[import-not-found]
+from clear import (  # type: ignore[import-not-found]
+    above_most,
+    annealed_as,
+    below_least,
+    conditioned,
+    laid,
+    other_sheet,
+    settings_words,
+    swapped_loads,
+    unclear_entry,
+)
 from entries import Sheet, entries_of, settings_of  # type: ignore[import-not-found]
 from ofd.enrich.verify import Fetcher, normalize, pdf_text  # type: ignore[import-not-found]
 from ofd.review.sustainability import verify_sourced  # type: ignore[import-not-found]
@@ -56,7 +65,7 @@ class Database:
     def sheet(self, record: dict[str, Any], linked: str | None) -> Sheet:
         """The record's sheet, at the address the database links it from when that is the same file."""
         url = record["sheet"]["url"]
-        if linked and _file(linked) == _file(url):
+        if linked and other_sheet(linked, url) is None:
             url = linked
         page = self.fetcher.get(url)  # says what went wrong, and raises nothing
         if not page.ok:
@@ -71,14 +80,9 @@ class Database:
         return errors
 
 
-def _file(url: str) -> str:
-    return PurePosixPath(urlsplit(url).path).name
-
-
 def _hold(done: dict[str, Any], sheet: Sheet, has: dict[str, Any]) -> None:
     """Moves what is not clear enough to send unread (``clear``) from what is filled to ``held``."""
-    if not done["linked"] or _file(done["linked"]) != _file(done["sheet"]):
-        why = "read from another sheet than the database links"
+    if (why := other_sheet(done["linked"], done["sheet"])) is not None:
         done["held"] += [(name, value, why, "") for name, value in done["added"].items()]
         done["held"] += [(each["property"], each["value"], why, each["source_quote"]) for each in done["entries"]]
         done["added"], done["entries"] = {}, []
@@ -177,12 +181,14 @@ def written(done: list[dict[str, Any]]) -> str:
         for name, (theirs, ours) in each["differs"].items()
     ]
     lines += differs or ["- nowhere"]
-    links = [f"- {each['name']}: links {each['linked']}, read from {each['sheet']}." for each in done if _other(each)]
-    return "\n".join([*lines, *(["", "Read from another sheet than the database links:", *links] if links else []), ""])
-
-
-def _other(done: dict[str, Any]) -> bool:
-    return bool(done["linked"] != done["sheet"])
+    others = [each for each in done if each["linked"] and each["linked"] != each["sheet"]]
+    if others:
+        lines += ["", "Read from another sheet than the database links:"]
+        lines += [f"- {each['name']}: links {each['linked']}, read from {each['sheet']}." for each in others]
+    if unlinked := [each for each in done if not each["linked"]]:
+        lines += ["", "The database links no sheet for these:"]
+        lines += [f"- {each['name']}: read from {each['sheet']}." for each in unlinked]
+    return "\n".join([*lines, ""])
 
 
 def main() -> None:

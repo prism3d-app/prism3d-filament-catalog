@@ -7,7 +7,9 @@ meets waits for a person. They ask too often rather than too seldom.
 
 import re
 from collections.abc import Mapping, Sequence
+from pathlib import PurePosixPath
 from typing import Any
+from urllib.parse import urlsplit
 
 #: A mark that sends the reader to a footnote, which may say how the pieces were made or annealed.
 _footnote = re.compile(r"[*†‡¹²³]")
@@ -80,6 +82,14 @@ MOST_APART = 120
 
 def _values(text: str) -> list[float]:
     return [float(each.replace(",", ".")) for each in _number.findall(text) if len(re.findall(r"[.,]", each)) < 2]
+
+
+def other_sheet(linked: str | None, read: str) -> str | None:
+    """Why nothing of the sheet ``read`` is clear: the database links none for the filament, or another file."""
+    if not linked:
+        return "the database links no sheet for this filament"
+    names = {PurePosixPath(urlsplit(url).path).name for url in (linked, read)}
+    return None if len(names) == 1 else "read from another sheet than the database links"
 
 
 def annealed_as(text: str) -> str | None:
