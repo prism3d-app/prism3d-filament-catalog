@@ -128,5 +128,65 @@
         "quote": "Hier findest du die technischen Datenblätter zu allen unseren 3D-Druckfilamenten: ABSx, PETG, PCTG, ASA, PETG CF, ASAx CF, PCTG CF, PLA PLAx, PLAx CF, PLAx GF, ABSx ESD, PCx, PCx CF, PETG GF, PLAx LW."
       }
     ]
+  },
+  {
+    "filament": "e467d479-8af2-5199-8daa-a5650e4c8a8e",
+    "name": "Glow ABS",
+    "url": "https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf",
+    "sha256": "32429cf718eb282f9c43eacf2f0882640828bd97395568dc3197c2ba55337962",
+    "covers": true,
+    "why": "Its pages give a table of results of their own, and every value and setting in it is the plain ABSx's. Nobufil does not repeat one table for every material: its ABSx ESD page gives other results. That the glow pigment changes nothing is inferred.",
+    "evidence": [
+      {
+        "url": "https://www.nobufil.com/product-page/abs-filament-glow-in-the-dark-blue",
+        "quote": "Das fluoreszierende ABSx Filament"
+      },
+      {
+        "url": "https://www.nobufil.com/product-page/abs-filament-glow-in-the-dark-blue",
+        "quote": "Tensile Strength 38 37 Mpa ISO 527 Elongation at break 11% 48 % ISO 527 Flexural Strength - 58 MPa ISO 178 Flexural modulus - 1840 MPa ISO 178"
+      },
+      {
+        "url": "https://www.nobufil.com/product-page/abs-glow-in-the-dark-green",
+        "quote": "Tensile Strength 38 37 Mpa ISO 527 Elongation at break 11% 48 % ISO 527 Flexural Strength - 58 MPa ISO 178 Flexural modulus - 1840 MPa ISO 178"
+      },
+      {
+        "url": "https://www.nobufil.com/product-page/abs-filament-black",
+        "quote": "Tensile Strength 38 37 Mpa ISO 527 Elongation at break 11% 48 % ISO 527 Flexural Strength - 58 MPa ISO 178 Flexural modulus - 1840 MPa ISO 178"
+      },
+      {
+        "url": "https://www.nobufil.com/product-page/abs-esd-filament-black",
+        "quote": "Tensile Strength 28 33 Mpa ISO 527 Elongation at break 8 95 % ISO 527"
+      }
+    ]
+  },
+  {
+    "filament": "32b3bb54-aaf6-5a9d-abc3-0bec2831b85c",
+    "name": "Glow PETG",
+    "url": "https://www.nobufil.com/_files/ugd/c9047f_bfc04fd990cb4d21a3805af1e1a2dd78.pdf",
+    "sha256": "7aca66b99b1be0ccb29acc633abe830d4d906923cf8bccd2fab64639b608c4da",
+    "covers": true,
+    "why": "Its pages give a table of results of their own, and every value and setting in it is the plain PETG's. Nobufil does not repeat one table for every material: its PETG CF page gives other results. That the glow pigment changes nothing is inferred.",
+    "evidence": [
+      {
+        "url": "https://www.nobufil.com/product-page/glow-in-the-dark-blue-filament",
+        "quote": "Das fluoreszierende PETG Filament"
+      },
+      {
+        "url": "https://www.nobufil.com/product-page/glow-in-the-dark-blue-filament",
+        "quote": "Tensile Strength 48 50 Mpa ISO 527 Elongation at break 8% 4.5 % ISO 527 Flexural Strength - 44 MPa ISO 178 Flexural modulus - 2150 MPa ISO 178"
+      },
+      {
+        "url": "https://www.nobufil.com/product-page/glow-in-the-dark-green",
+        "quote": "Tensile Strength 48 50 Mpa ISO 527 Elongation at break 8% 4.5 % ISO 527 Flexural Strength - 44 MPa ISO 178 Flexural modulus - 2150 MPa ISO 178"
+      },
+      {
+        "url": "https://www.nobufil.com/product-page/filament-petg-black",
+        "quote": "Tensile Strength 48 50 Mpa ISO 527 Elongation at break 8 4.5 % ISO 527 Flexural Strength - 44 MPa ISO 178 Flexural modulus - 2150 MPa ISO 178"
+      },
+      {
+        "url": "https://www.nobufil.com/product-page/petg-cf-filament-dark-blue",
+        "quote": "Tensile Strength 55 59 Mpa ISO 527 Elongation at break 11,6 17,3 % ISO 527"
+      }
+    ]
   }
 ]
