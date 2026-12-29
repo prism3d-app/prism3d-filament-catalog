@@ -1,0 +1,65 @@
+# Values of makers' sheets that are not to go to the Open Filament Database, as the operator decided. The
+# upstream workflow neither sends them nor lists them in its issue. List one after reading its sheet. A value the
+# sheet changes later is another value, and is looked at again.
+#
+#   filament   its catalog id
+#   name       its maker and name, for whoever reads this
+#   property   what the database calls it, as the issue does
+#   value      the number, as the issue gives it
+#   why        what is wrong with it, and how we know
+
+[[left_out]]
+filament = "622cf93e-e6b3-5c33-a50e-333b07547cd1"
+name = "Eryone ABS High-Speed"
+property = "tensile_modulus"
+value = 217.08
+why = "Far too low for this plastic, whose modulus is some 2,000 MPa. Left out of SimplyPrint/open-filament-database#1128."
+
+[[left_out]]
+filament = "622cf93e-e6b3-5c33-a50e-333b07547cd1"
+name = "Eryone ABS High-Speed"
+property = "tensile_modulus"
+value = 217.16
+why = "Far too low for this plastic, whose modulus is some 2,000 MPa. Left out of SimplyPrint/open-filament-database#1128."
+
+[[left_out]]
+filament = "60ed5482-857e-5c46-9c4b-f99b87f8f511"
+name = "Eryone PLA+ High-Speed"
+property = "tensile_modulus"
+value = 538.41
+why = "Far too low for this plastic, whose modulus is some 2,000 MPa. Left out of SimplyPrint/open-filament-database#1128."
+
+[[left_out]]
+filament = "60ed5482-857e-5c46-9c4b-f99b87f8f511"
+name = "Eryone PLA+ High-Speed"
+property = "tensile_modulus"
+value = 503.02
+why = "Far too low for this plastic, whose modulus is some 2,000 MPa. Left out of SimplyPrint/open-filament-database#1128."
+
+[[left_out]]
+filament = "3b5f54e2-5091-5860-b385-733a5f5f3eed"
+name = "extrudr Basic PLA"
+property = "impact_strength_notched"
+value = 0.3
+why = "Far too low for a notched PLA in kJ/m², so its unit is probably wrong. Left out of SimplyPrint/open-filament-database#1127."
+
+[[left_out]]
+filament = "82549c6d-c148-5275-ba3d-b1dc9caa5029"
+name = "extrudr DuraPro ABS"
+property = "impact_strength_notched"
+value = 220
+why = "Far too high for a notched print in kJ/m²: probably J/m, which the sheet does not say. Left out of SimplyPrint/open-filament-database#1127."
+
+[[left_out]]
+filament = "79feef02-f6f7-57f7-87dc-52347719bdf3"
+name = "extrudr DuraPro ASA"
+property = "impact_strength_notched"
+value = 140
+why = "Far too high for a notched print in kJ/m²: probably J/m, which the sheet does not say. Left out of SimplyPrint/open-filament-database#1127."
+
+[[left_out]]
+filament = "7d85ab78-0edf-5a2b-a09d-4ab7d391386c"
+name = "Mosaic PLA"
+property = "elongation_at_break"
+value = 31.3
+why = "The sheet writes 31.30%, which the database's own check does not match with 31.3. Left out of SimplyPrint/open-filament-database#1075."

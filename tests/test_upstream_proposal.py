@@ -2,6 +2,7 @@
 
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -332,14 +333,56 @@ def test_lists_what_a_person_should_look_at(propose: ModuleType) -> None:
     held = [("vicat_softening", 95, "its row has a footnote", "Vicat  95*"), ("min_fan_speed", 0, "is it?", "")]
     text = propose.held("Acme", [done(), done(held=held)])
     assert "- `vicat_softening` 95: its row has a footnote. `Vicat 95*`\n- `min_fan_speed` 0: is it?" in text
-    assert propose.held("Acme", [done()]) is None
+    assert propose.held("Acme", [done()]) == ""
 
 
-@pytest.mark.parametrize("most", [1, 2, 9])
+def test_the_issue_gives_what_is_to_decide_in_full_and_counts_the_rest(propose: ModuleType) -> None:
+    ask = ("vicat_softening", 95, "its row has a footnote", "Vicat 95*")
+    wait = ("dry_time", 8, clear.NO_LINK, "")
+    text = propose.waiting(
+        {"Acme": [done(held=[ask, wait])], "Best": [done(name="ABS", held=[wait, wait])]}, Counter(Shut=2)
+    )
+    assert text.startswith("4 values of makers' data sheets")
+    decide, rest = text.split("## Waiting for a rule or a link: 3")
+    assert "## To decide: 1" in decide
+    assert "**Acme PLA**" in decide
+    assert "`vicat_softening` 95" in decide
+    assert "dry_time" not in text
+    assert "Best" not in decide
+    assert f"| {clear.NO_LINK} | 3 | Best 2, Acme 1 |" in rest
+    assert "nothing of them is counted: Shut 2." in rest
+    assert propose.waiting({"Acme": [done()]}, Counter()) is None
+
+
+def test_a_long_issue_keeps_within_githubs_limit(propose: ModuleType) -> None:
+    ask = ("vicat_softening", 95, "its row has a footnote", "Vicat 95* " * 20)
+    text = propose.waiting({"Acme": [done(held=[ask] * 500)]}, Counter())
+    assert len(text) < 65000
+    assert text.endswith("And more.")
+
+
+def test_what_waits_for_a_rule_is_a_reason_clear_gives() -> None:
+    link = clear.other_sheet(None, "https://a.test/a.pdf")
+    assert link in clear.WAITING
+    assert clear.unclear_entry(entry("Tensile Strength ASTM D638 MPa 40", 40), "Annealed at 110°C") in clear.WAITING
+
+
+def test_reads_what_the_operator_left_out(propose: ModuleType, tmp_path: Path) -> None:
+    assert propose.left_out(propose.LEFT_OUT)["3b5f54e2-5091-5860-b385-733a5f5f3eed"] == {
+        ("impact_strength_notched", 0.3)
+    }
+    file = tmp_path / "left-out.toml"
+    file.write_text('[[left_out]]\nfilament = "a"\nname = "Acme PLA"\nproperty = "density"\nvalue = 1\n')
+    with pytest.raises(SystemExit, match="an entry has no filament"):
+        propose.left_out(file)
+
+
+@pytest.mark.parametrize("most", [0, 1, 2, 9])
 def test_takes_the_makers_with_the_most_clear(
     propose: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, most: int
 ) -> None:
     makers = {"a": "Broken", "b": "claimed", "c": "Dull", "d": "earlier", "e": "Fine", "f": "Later", "g": "Most"}
+    makers["h"] = "Rejected"
     paths = {at: f"data/{maker.lower()}/PLA/pla/filament.json" for at, maker in makers.items()}
     for path in paths.values():
         (tmp_path / path).parent.mkdir(parents=True)
@@ -350,12 +393,15 @@ def test_takes_the_makers_with_the_most_clear(
     database.root, database.paths = tmp_path, paths
     asked = []
 
-    def fill(_database: object, record: dict[str, Any], clear_only: bool) -> dict[str, Any]:
+    def fill(
+        _database: object, record: dict[str, Any], clear_only: bool, without: set[tuple[str, float]]
+    ) -> dict[str, Any]:
         assert clear_only
+        assert without == ({("density", 1.0)} if record["brand"] == "Fine" else ())
         asked.append(record["brand"])
         if record["brand"] == "Broken":
             raise propose.Unread("HTTP 503")
-        clear = {"Fine": 1, "Later": 1, "Most": 2}.get(record["brand"], 0)
+        clear = {"earlier": 3, "Fine": 1, "Later": 1, "Most": 2, "Rejected": 3}.get(record["brand"], 0)
         if clear:
             (tmp_path / paths[record["filament"]]).write_text("filled")
         return done(added=dict.fromkeys(("density", "dry_time")[:clear], 1))
@@ -363,12 +409,17 @@ def test_takes_the_makers_with_the_most_clear(
     monkeypatch.setattr(propose, "fill", fill)
     records = [{"filament": at, "brand": maker, "name": "PLA"} for at, maker in makers.items()]
     pulls = [
-        {"title": "Add earlier values from its data sheets", "files": [{"path": paths["d"]}]},
-        {"title": "Add Fine data sheet links", "files": [{"path": paths["e"]}]},
+        {"title": "Add earlier values from its data sheets", "state": "OPEN", "files": [{"path": paths["d"]}]},
+        {"title": "Add Rejected values from its data sheets", "state": "CLOSED", "files": [{"path": paths["h"]}]},
+        {"title": "Add Most values from its data sheets", "state": "MERGED", "files": [{"path": paths["g"]}]},
+        {"title": "Add Fine data sheet links", "state": "OPEN", "files": [{"path": paths["e"]}]},
     ]
-    found = propose.propose(database, records, propose.sent_before(pulls), most)
+    without = {"e": {("density", 1.0)}}
+    found, read, unread = propose.propose(database, records, propose.under_way(pulls), most, without)
+    assert unread == {"Broken": 1}
+    assert {maker: len(each) for maker, each in read.items()} == {maker: maker != "Broken" for maker in asked}
     assert [(maker, len(filled)) for maker, filled in found] == [("Most", 1), ("Fine", 1), ("Later", 1)][:most]
-    assert asked == ["Broken", "Dull", "Fine", "Later", "Most"]
+    assert asked == ["Broken", "Dull", "earlier", "Fine", "Later", "Most", "Rejected"]
     filled = {maker for at, maker in makers.items() if (tmp_path / paths[at]).read_text() == "filled"}
     assert filled == {maker for maker, _ in found}
 
@@ -399,3 +450,12 @@ def test_a_step_that_can_fail_is_not_piped() -> None:
     """GitHub takes a pipe's last command for the step's outcome, so a failed validation would be sent."""
     lines = Path(".github/workflows/upstream.yml").read_text(encoding="utf-8").splitlines()
     assert [line for line in lines if "ofd validate" in line and "|" in line] == []
+
+
+def test_a_run_of_no_most_still_rewrites_the_issue() -> None:
+    """What is sent depends on the week's limit, and what is listed does not."""
+    text = Path(".github/workflows/upstream.yml").read_text(encoding="utf-8")
+    assert "left != '0'" not in text
+    listed = text[text.index("\n  list:\n") :]
+    assert "needs: prepare" in listed
+    assert "UPSTREAM_TOKEN" not in listed

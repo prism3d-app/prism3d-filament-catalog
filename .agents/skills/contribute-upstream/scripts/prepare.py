@@ -6,8 +6,9 @@ Run it in that checkout's own environment, whose schema and checks it uses:
     cd <checkout of the database>
     uv run python <this file> <scratch>/records.json "<maker>" <scratch>/report
 
-It fills empty fields and never changes a value the database has: where the two differ, the report says
-so. The report is written as ``report.json`` and ``report.md``, whose tables go in the pull request.
+It fills empty fields, adds results of a kind the database has none of, and never changes a value the
+database has: where the two differ, the report says so. The report is written as ``report.json`` and
+``report.md``, whose tables go in the pull request.
 """
 
 import argparse
@@ -15,6 +16,7 @@ import gzip
 import json
 import urllib.request
 from collections import defaultdict
+from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
@@ -29,13 +31,17 @@ from clear import (  # type: ignore[import-not-found]
     swapped_loads,
     unclear_entry,
 )
-from entries import Sheet, entries_of, settings_of  # type: ignore[import-not-found]
+from entries import Sheet, entries_of, lacking, settings_of  # type: ignore[import-not-found]
 from ofd.enrich.verify import Fetcher, normalize, pdf_text  # type: ignore[import-not-found]
 from ofd.review.sustainability import verify_sourced  # type: ignore[import-not-found]
 
 SNAPSHOT = "https://api.openfilamentdatabase.org/json/all.json.gz"
 #: How the catalog's own collect names itself (catalog.web).
 AGENT = {"User-Agent": "prism3d-filament-catalog (+https://github.com/burdick-dev/prism3d-filament-catalog)"}
+
+
+#: Why a result is left out where the database has the property already.
+OTHER_VALUE = "the database gives another value for it: compare them by hand"
 
 
 class Unread(Exception):
@@ -100,8 +106,8 @@ def _hold(done: dict[str, Any], sheet: Sheet, has: dict[str, Any]) -> None:
     done["held"] += [(name, done["added"][name], why, "") for name, why in unclear.items()]
     done["added"], done["words"] = {name: done["added"][name] for name in clear}, clear
     entries = []
-    swapped = swapped_loads(done["entries"])
-    for at, each in enumerate(laid(entry, sheet.text) for entry in done["entries"]):
+    swapped = swapped_loads([*done["entries"], *(has.get("mechanical") or [])])
+    for at, each in enumerate(done["entries"]):
         why = unclear_entry(each, sheet.text)
         if why is None and at in swapped:
             why = "the sheet gives a lower heat deflection temperature under the lighter load"
@@ -112,9 +118,15 @@ def _hold(done: dict[str, Any], sheet: Sheet, has: dict[str, Any]) -> None:
     done["entries"] = entries
 
 
-def fill(database: Database, record: dict[str, Any], clear_only: bool = False) -> dict[str, Any]:
+def fill(
+    database: Database,
+    record: dict[str, Any],
+    clear_only: bool = False,
+    without: Collection[tuple[str, float]] = (),
+) -> dict[str, Any]:
     """Fills one filament's file from its record, and says what was filled, left out and differs. With
-    ``clear_only``, what a person should look at first is not filled but listed as ``held``."""
+    ``clear_only``, what a person should look at first is not filled but listed as ``held``. A property and
+    value in ``without`` is passed over, as the operator decided."""
     path = database.root / database.paths[record["filament"]]
     raw = path.read_text(encoding="utf-8")
     has = json.loads(raw)
@@ -139,19 +151,20 @@ def fill(database: Database, record: dict[str, Any], clear_only: bool = False) -
             done["left"].append((name, "the database takes a whole number", str(value)))
         else:
             done["added"][name] = int(value) if whole else value
-    if has.get("mechanical"):
-        done["left"].append(("results", "the database has some of this filament: compare them by hand", ""))
-    else:
-        entries, left = entries_of(record, sheet, database.wrong)
-        done["entries"] = [conditioned(entry, sheet.text) for entry in entries]
-        done["left"] += left
-        if not annealed_as(sheet.text) and any(each.get("made") == "annealed" for each in record["measurements"]):
-            done["left"].append(("conditioning", "the pieces were annealed: add how, as the sheet writes it", ""))
+    theirs = has.get("mechanical") or []
+    entries, left = entries_of(record, sheet, database.wrong)
+    done["entries"], other = lacking([laid(conditioned(entry, sheet.text), sheet.text) for entry in entries], theirs)
+    done["left"] += left + [(each["property"], OTHER_VALUE, each["source_quote"]) for each in other]
+    done["added"] = {name: value for name, value in done["added"].items() if (name, value) not in without}
+    done["entries"] = [each for each in done["entries"] if (each["property"], each["value"]) not in without]
+    if not annealed_as(sheet.text) and any(each.get("made") == "annealed" for each in record["measurements"]):
+        done["left"].append(("conditioning", "the pieces were annealed: add how, as the sheet writes it", ""))
     if clear_only:
         _hold(done, sheet, has)
     filled = {**has, **done["added"]}
     if done["entries"]:
-        filled["mechanical"] = [{key: each[key] for key in database.entry if key in each} for each in done["entries"]]
+        ours = [{key: each[key] for key in database.entry if key in each} for each in done["entries"]]
+        filled["mechanical"] = [*theirs, *ours]
     if filled != has:
         filled = {key: filled[key] for key in database.fields if key in filled}
         indent = len(second := raw.split("\n")[1]) - len(second.lstrip())

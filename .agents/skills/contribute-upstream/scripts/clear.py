@@ -109,12 +109,35 @@ def _values(text: str) -> list[float]:
     return [float(each.replace(",", ".")) for each in _number.findall(text) if len(re.findall(r"[.,]", each)) < 2]
 
 
+#: Why a value waits when no person needs to decide on it: a link the database lacks, or a rule this file does.
+NO_LINK = "the database links no sheet for this filament"
+OTHER_SHEET = "read from another sheet than the database links"
+ANNEALED = "the sheet speaks of annealing: were these pieces annealed?"
+CONDITION = "a test condition is part of the standard's name"
+NO_DIRECTION = "the sheet says how its pieces lay, and the value has no direction"
+OTHER_NUMBER = "its row has another number"
+NOT_LOOKED_FOR = "the sheet's words for it are not looked for"
+ONE_NUMBER = "the sheet gives one number, not a range: is it a minimum, a maximum or neither?"
+NO_WORDS = "no plain label and number for it in the sheet's text"
+WAITING = (
+    NO_LINK,
+    OTHER_SHEET,
+    ANNEALED,
+    CONDITION,
+    NO_DIRECTION,
+    OTHER_NUMBER,
+    NOT_LOOKED_FOR,
+    ONE_NUMBER,
+    NO_WORDS,
+)
+
+
 def other_sheet(linked: str | None, read: str) -> str | None:
     """Why nothing of the sheet ``read`` is clear: the database links none for the filament, or another file."""
     if not linked:
-        return "the database links no sheet for this filament"
+        return NO_LINK
     names = {PurePosixPath(urlsplit(url).path).name for url in (linked, read)}
-    return None if len(names) == 1 else "read from another sheet than the database links"
+    return None if len(names) == 1 else OTHER_SHEET
 
 
 def annealed_as(text: str) -> str | None:
@@ -137,7 +160,7 @@ def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
     if _footnote.search(re.sub(r"m\s?[²³]", "", quote)):
         return "its row has a footnote"
     if not (entry.get("specimen") or {}).get("conditioning") and _anneal.search(_no_anneal.sub(" ", text)):
-        return "the sheet speaks of annealing: were these pieces annealed?"
+        return ANNEALED
     if _unfoamed.search(text):
         return "the sheet's results are of the plastic before it foams"
     if (why := _unsaid(entry, quote)) is not None:
@@ -147,16 +170,16 @@ def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
     if _another_test(entry["property"], standard):
         return "its standard is another kind of test's"
     if _condition.search(standard):
-        return "a test condition is part of the standard's name"
+        return CONDITION
     # A temperature goes without one, as the database has nearly all of its own: sheets rarely give it.
     if entry["direction"] == "unknown" and entry["unit"] not in _DEGREES and _orientation.search(text):
-        return "the sheet says how its pieces lay, and the value has no direction"
+        return NO_DIRECTION
     if _edge.search(quote):
         return "its direction may be on edge (XZ) or upright (Z)"
     if entry["unit"] not in _DEGREES and not _plain(entry, _room.sub(" ", quote)):
-        return "its row has another number"
+        return OTHER_NUMBER
     if entry["unit"] in _DEGREES and not _plain(entry, re.sub(r"[@(]?\s*\d+[.,]\d+\s*MPa\)?", " ", quote)):
-        return "its row has another number"
+        return OTHER_NUMBER
     return _too_much(entry)
 
 
@@ -268,19 +291,19 @@ def settings_words(settings: Mapping[str, float], text: str) -> tuple[dict[str, 
             both = [settings[each] for each in ("dry_temperature", "dry_time") if each in settings]
             words = words_of("dry", both, text) or words_of("dry", both[::-1], text)
         elif field not in WORDS:
-            unclear[name] = "the sheet's words for it are not looked for"
+            unclear[name] = NOT_LOOKED_FOR
             continue
         elif field in _LABELS and len(ends) == 1 and name.startswith("max_"):
             words = one_number(field, ends[0], text, limit=True)
         elif field == "fan_speed" and len(ends) == 2 and ends[0] == ends[1]:
             words = one_number(field, ends[0], text, limit=False)
         elif field != "density" and (len(ends) < 2 or ends[0] == ends[1]):
-            unclear[name] = "the sheet gives one number, not a range: is it a minimum, a maximum or neither?"
+            unclear[name] = ONE_NUMBER
             continue
         else:
             words = words_of(field, ends or [settings[name]], text)
         if words is None:
-            unclear[name] = "no plain label and number for it in the sheet's text"
+            unclear[name] = NO_WORDS
         else:
             clear[name] = words
     return clear, unclear

@@ -186,3 +186,27 @@ def test_a_sheet_changed_since_and_a_decision_without_evidence_are_said() -> Non
     changed, none = evidence.problems(entry, lambda _: b"<html></html>")
     assert changed.startswith("its sheet has changed")
     assert none == "it has no evidence"
+
+
+def _entry(value: float, direction: str = "unknown", **more: Any) -> dict[str, Any]:
+    return {"property": "tensile_strength", "direction": direction, "value": value, "unit": "MPa", **more}
+
+
+@pytest.mark.parametrize(
+    ("ours", "theirs", "new", "other"),
+    [
+        (_entry(40, "XY"), [], 1, 0),
+        (_entry(40, "XY"), [_entry(30, "Z")], 1, 0),
+        (_entry(40, "XY"), [_entry(40)], 0, 0),
+        (_entry(40, "XY"), [_entry(41, "XY")], 0, 1),
+        (_entry(40, "XY"), [_entry(41)], 0, 1),
+        (_entry(40, "XY", condition="dry"), [_entry(30, "XY", condition="conditioned")], 1, 0),
+        (_entry(40, "XY", condition="dry"), [_entry(30, "XY")], 0, 1),
+        (_entry(40), [{**_entry(40), "property": "yield_strength"}], 1, 0),
+    ],
+    ids=["none", "another direction", "had", "another value", "no direction", "dry", "maybe dry", "another property"],
+)
+def test_adds_a_result_only_where_the_database_has_none_like_it(
+    ours: dict[str, Any], theirs: list[dict[str, Any]], new: int, other: int
+) -> None:
+    assert [len(each) for each in entries.lacking([ours], theirs)] == [new, other]
