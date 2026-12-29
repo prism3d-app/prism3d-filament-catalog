@@ -57,6 +57,17 @@ def test_what_a_person_caught_before_is_held(held: dict[str, Any], text: str, wh
     assert why in str(clear.unclear_entry(held, text))
 
 
+def test_a_heat_deflection_lower_under_the_lighter_load_is_held() -> None:
+    def pair(light: float, heavy: float, **more: Any) -> list[dict[str, Any]]:
+        loads = ("heat_deflection_045", light), ("heat_deflection_18", heavy)
+        return [entry(f"HDT {value}", value, "°C", property=name, **more) for name, value in loads]
+
+    # Of other pieces, one's lighter load is not compared with another's heavier.
+    fine = [*pair(60, 55), *pair(76, 72, specimen={"process": "moulded"})]
+    assert clear.swapped_loads([*fine, *pair(43, 53, direction="Z")]) == [4, 5]
+    assert clear.swapped_loads(pair(80, 80)) == []
+
+
 def test_a_moulded_or_dry_piece_the_entry_names_is_clear() -> None:
     moulded = entry("HDT A ISO 75 molded sample °C 90", 90, "°C", specimen={"process": "moulded"})
     assert clear.unclear_entry(moulded, "") is None
