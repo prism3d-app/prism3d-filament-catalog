@@ -10,7 +10,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 
 A filament with no color is not published, as a spool is matched to a color. It is published once a source lists one, so what is listed here is for that source: colors to add, or an entry to rename or merge.
 
-1357 values held back from 388 filaments' sheets: 56 failed a check, 14 doubted by its reader, 1287 excluded by a rule. 52 sheets held back whole, and 0 not fetched or read. 136 filaments with no colors.
+1357 values held back from 388 filaments' sheets: 56 failed a check, 14 doubted by its reader, 1287 excluded by a rule. 50 sheets held back whole, and 0 not fetched or read. 136 filaments with no colors.
 
 ## Summary
 
@@ -131,7 +131,7 @@ A filament with no color is not published, as a spool is matched to a color. It 
 | [Mika3D](#mika3d) | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | [Nebula](#nebula) | 100 | 0 | 0 | 100 | 0 | 0 | 0 |
 | [NinjaTek](#ninjatek) | 2 | 0 | 0 | 2 | 1 | 0 | 0 |
-| [Nobufil](#nobufil) | 1 | 0 | 0 | 1 | 2 | 0 | 0 |
+| [Nobufil](#nobufil) | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
 | [NOVTAU](#novtau) | 5 | 0 | 0 | 5 | 0 | 0 | 0 |
 | [Numakers](#numakers) | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | [Overture](#overture) | 72 | 0 | 14 | 58 | 1 | 0 | 5 |
@@ -4396,13 +4396,6 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 | Filament | Sheet | Why |
 |---|---|---|
 | TPU | <https://ninjatek.com/wp-content/uploads/TDS_EEL-Revision1_26-06_V1.pdf> | not a template this reader knows; held back |
-
-### Nobufil
-
-| Filament | Sheet | Why |
-|---|---|---|
-| Glow ABS | <https://www.nobufil.com/_files/ugd/c9047f_2108dd4236f84f0c867d0881177428ec.pdf> | the sheet is for "ABSx"; held back |
-| Glow PETG | <https://www.nobufil.com/_files/ugd/c9047f_bfc04fd990cb4d21a3805af1e1a2dd78.pdf> | the sheet is for "PETG"; held back |
 
 ### Overture
 
