@@ -116,6 +116,11 @@ def test_a_standard_of_its_own_test_or_one_not_known_holds_nothing(name: str, st
             "",
             "another kind of test's",
         ),
+        (
+            entry("Bending 64 MPa", 64, property="flexural_strength", standard="ISO 179, GB/T 9341"),
+            "",
+            "another kind of test's",
+        ),
         (entry("Izod ISO 180 -20℃ KJ/m2 4", 4, "kJ/m2", property="impact_strength"), "", "another number"),
         (entry("Izod ISO 180 23℃ KJ/m2 10 4", 10, "kJ/m2", property="impact_strength"), "", "another number"),
         (_modulus(16596), "", "a modulus above 15000 MPa"),

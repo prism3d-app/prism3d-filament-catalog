@@ -286,11 +286,12 @@ def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
 
 
 def _another_test(name: str, standard: str) -> bool:
-    """Whether the standard is only of other kinds of tests than the property's, as Siraya Tech's Fibreheart ABS HT
-    HF gives its bending strength by ISO 179, an impact test. One not known here is no reason to hold."""
+    """Whether the standard names another kind of test than the property's, as Siraya Tech's Fibreheart ABS HT HF gives
+    its bending strength by ISO 179, an impact test, and Snapmaker's PLA Translucent by "ISO 179, GB/T 9341", of
+    which only the second is right. One not known here is no reason to hold."""
     own = next((kind for start, kind in _TESTED_IN.items() if name.startswith(start)), None)
     named = {kind for kind, pattern in _tests.items() if pattern.search(standard)}
-    return own is not None and bool(named) and own not in named
+    return own is not None and bool(named - {own})
 
 
 def _too_much(entry: Mapping[str, Any]) -> str | None:
