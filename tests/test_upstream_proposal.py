@@ -295,6 +295,79 @@ def test_a_result_says_how_its_sheet_annealed_all_its_pieces(text: str, how: str
     assert clear.conditioned(moulded, text) == moulded
 
 
+SOAKED = "All specimens were annealed at 100°C for 16h, and immerged in water at 60°C for 48h prior to testing."
+
+
+@pytest.mark.parametrize(
+    ("text", "given", "how"),
+    [
+        ("*All specimens were annealed at 125°C for 16h.", {}, "annealed at 125 °C for 16 h"),
+        (SOAKED, {"condition": "dry"}, "annealed at 100 °C for 16 h"),
+        (SOAKED, {}, None),
+        ("81.6 (as printed) All specimens were annealed at 120°C for 16h.", {}, None),
+        (
+            "81.6 (as printed) All specimens were annealed at 120°C for 16h.",
+            {"source_quote": "Tensile strength 40 MPa (annealed)"},
+            "annealed at 120 °C for 16 h",
+        ),
+    ],
+    ids=["all", "its condition said", "dry or soaked", "as printed or annealed", "its row says"],
+)
+def test_a_result_is_annealed_only_where_the_sheet_leaves_no_other(
+    text: str, given: dict[str, Any], how: str | None
+) -> None:
+    sent = {**entry("Tensile strength 40 MPa", 40, specimen={"process": "printed"}), **given}
+    result = clear.conditioned(sent, text)
+    assert result["specimen"].get("conditioning") == how
+    assert (clear.unclear_entry(result, text) is None) == (how is not None)
+
+
+COLUMNS = (
+    "Mechanical properties Measure\n(unannealed) Measure (annealed) Method Tensile Stress at Break (MPa) 95 98 ASTM"
+    " D638 HDT @ 1.80 MPa (°C) 82 98 Other properties Value Method Vicat 150°C ISO 306"
+)
+
+
+@pytest.mark.parametrize(
+    ("quote", "value", "found"),
+    [
+        ("tensile stress at break (mpa) 95 … astm d638", 95, True),
+        ("astm d638 … tensile stress at break (mpa) 95", 95, True),
+        ("hdt @ 1.80 mpa (°c) 82", 82, True),
+        ("tensile stress at break (mpa) 95 98", 98, False),
+        ("tensile stress at break (mpa) 98", 98, False),
+        ("98 astm d638", 98, False),
+        ("vicat 150°c iso 306", 150, False),
+    ],
+)
+def test_a_result_of_the_first_column_is_not_annealed(quote: str, value: float, found: bool) -> None:
+    result = clear.conditioned(entry(quote, value), COLUMNS)
+    assert ((result.get("specimen") or {}).get("conditioning") == clear.NOT_ANNEALED) == found
+    assert (clear.unclear_entry(result, COLUMNS) == clear.ANNEALED) == (not found)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "It's not recommended to anneal prints of PETG Basic, because they may deform. If you do want to anneal them, "
+        "the suggested temperature is 60 to 70 °C. When drying the filament and annealing the prints, it's required",
+        "I f annealing treatment is reuired f or the printed parts, keep it between 60 and 70C. Models may w arp "
+        "a f ter annealing. W hen drying consumables or annealing models, use an oven",
+        "Drying temp. and time Annealing temp. and time NOTE Up to 350mm/s 90 °C/6H N/A",
+    ],
+    ids=["PETG Basic", "PETG Matte", "Fiberon"],
+)
+def test_advice_on_annealing_a_print_says_nothing_of_the_pieces(text: str) -> None:
+    sent = entry("Tensile strength 40 MPa", 40)
+    assert clear.unclear_entry(sent, text) is None
+    assert clear.unclear_entry(sent, f"{text} Notched (annealed)") == clear.ANNEALED
+
+
+def test_a_time_to_anneal_for_may_be_the_pieces() -> None:
+    text = "Drying temp. and time Annealing temp. and time 90 °C/6H 120 °C/10H"
+    assert clear.unclear_entry(entry("Tensile strength 40 MPa", 40), text) == clear.ANNEALED
+
+
 @pytest.mark.parametrize(
     "text",
     ["Build platform Tempered glass; PEI board", "Drying setting 55˚C for 6h\nAnnealing setting -\nTENSILE TESTING"],
