@@ -363,6 +363,20 @@ def test_advice_on_annealing_a_print_says_nothing_of_the_pieces(text: str) -> No
     assert clear.unclear_entry(sent, f"{text} Notched (annealed)") == clear.ANNEALED
 
 
+def test_polymakers_pieces_are_annealed_only_where_it_says_so() -> None:
+    advice = (
+        "It is recommended to anneal the printed part right after\nthe printing process to release the stress."
+        " Annealing settings: 90˚C for 2h Drying setting 75˚C for 6h Annealing setting 90˚C for 2h "
+    )
+    made = "HOW TO MAKE SPECIMENS Printing temperature 260 °C Infill 100% {}Cooling fan OFF"
+    sent = entry("Tensile strength 40 MPa", 40, specimen={"process": "printed"})
+    text = advice + made.format("")
+    assert clear.unclear_entry(sent, text) is None
+    assert clear.conditioned(sent, text) == sent
+    for other in (advice, advice + made.format("Annealing 90 °C "), f"{text} *All specimens were annealed"):
+        assert clear.unclear_entry(sent, other) == clear.ANNEALED
+
+
 def test_a_time_to_anneal_for_may_be_the_pieces() -> None:
     text = "Drying temp. and time Annealing temp. and time 90 °C/6H 120 °C/10H"
     assert clear.unclear_entry(entry("Tensile strength 40 MPa", 40), text) == clear.ANNEALED
