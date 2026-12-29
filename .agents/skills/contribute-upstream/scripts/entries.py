@@ -201,6 +201,29 @@ def _specimen(made: str | None) -> dict[str, str] | None:
     return {"process": process} if process in ("printed", "moulded") else None
 
 
+def _apart(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
+    """Whether two results of a property are of pieces both entries tell apart: by direction, or dry and
+    conditioned."""
+    ways = {str(each.get("direction") or "unknown") for each in (one, other)}
+    kept = {str(each.get("condition") or "unknown") for each in (one, other)}
+    return any(len(each) == 2 and "unknown" not in each for each in (ways, kept))
+
+
+def lacking(
+    entries: list[dict[str, Any]], has: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Of our entries, those the database has none like, and those it gives another value for. One it has is in
+    neither, and so is one whose value it has with no word on the direction."""
+    new, other = [], []
+    for entry in entries:
+        like = [each for each in has if each["property"] == entry["property"] and not _apart(each, entry)]
+        if not like:
+            new.append(entry)
+        elif not any((each["value"], each["unit"]) == (entry["value"], entry["unit"]) for each in like):
+            other.append(entry)
+    return new, other
+
+
 def entries_of(
     record: Mapping[str, Any], sheet: Sheet, check: Check
 ) -> tuple[list[dict[str, Any]], list[tuple[str, str, str]]]:
