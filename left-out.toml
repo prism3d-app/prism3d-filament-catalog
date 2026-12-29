@@ -77,3 +77,31 @@ name = "SUNLU PETG 2.0"
 property = "tensile_modulus"
 value = 300
 why = "Far too low beside the sheet's own flexural modulus of 1,900 and 1,650 MPa. SimplyPrint/open-filament-database#1168 was merged with it all the same."
+
+[[left_out]]
+filament = "a9e09d71-2774-5e5d-8a0d-7fcb6db30489"
+name = "eSUN ABS+"
+property = "min_fan_speed"
+value = 100
+why = "The sheet recommends 100%, but its own test pieces were printed at 0%, and it says a fan can be turned on where cooling is poor."
+
+[[left_out]]
+filament = "a9e09d71-2774-5e5d-8a0d-7fcb6db30489"
+name = "eSUN ABS+"
+property = "max_fan_speed"
+value = 100
+why = "The sheet recommends 100%, but its own test pieces were printed at 0%, and it says a fan can be turned on where cooling is poor."
+
+[[left_out]]
+filament = "46af1fe3-6a39-5794-9697-c1cc4813341e"
+name = "eSUN PLA-Wood"
+property = "min_fan_speed"
+value = 100
+why = 'The sheet recommends 100%, but one of its precautions breaks off at "Suggest to close", which may be of the fan.'
+
+[[left_out]]
+filament = "46af1fe3-6a39-5794-9697-c1cc4813341e"
+name = "eSUN PLA-Wood"
+property = "max_fan_speed"
+value = 100
+why = 'The sheet recommends 100%, but one of its precautions breaks off at "Suggest to close", which may be of the fan.'
