@@ -1,12 +1,12 @@
 """Reviewed presentation data for canonical colors, kept outside the source merge and matching."""
 
 import re
-import tomllib
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from catalog.jsontext import loads
 from catalog.storage.dolt import Connection, Row, rows
+from catalog.storage.reviewed import entries, text
 
 NAMES_FILE = "color-names.toml"
 SWATCHES_FILE = "color-swatches.toml"
@@ -21,27 +21,6 @@ _HEX = re.compile(r"#[0-9A-F]{6}")
 
 NameRow = tuple[str, str, str, str, str | None]
 SwatchRow = tuple[str, str]
-
-
-def _entries(path: Path, key: str) -> list[dict[str, object]]:
-    try:
-        with path.open("rb") as file:
-            document = tomllib.load(file)
-    except FileNotFoundError:
-        return []
-    except tomllib.TOMLDecodeError as error:
-        raise ValueError(f"{path}: {error}") from error
-    entries = document.get(key, [])
-    if document.keys() - {key} or not isinstance(entries, list) or not all(isinstance(row, dict) for row in entries):
-        raise ValueError(f"{path}: expected [[{key}]] entries")
-    return entries
-
-
-def _text(entry: dict[str, object], key: str, context: str) -> str:
-    value = entry.get(key)
-    if not isinstance(value, str) or not value or value != value.strip() or not value.isprintable():
-        raise ValueError(f"{context}: expected nonblank {key}")
-    return value
 
 
 def _color(db: Connection, color_id: str, context: str) -> Row:
@@ -62,17 +41,17 @@ def _url(value: str, context: str) -> str:
 
 
 def _name_row(db: Connection, entry: dict[str, object], context: str) -> NameRow:
-    color_id = _text(entry, "color_id", context)
-    locale = _text(entry, "locale", context)
-    name = _text(entry, "name", context)
-    provenance = _text(entry, "provenance", context)
+    color_id = text(entry, "color_id", context)
+    locale = text(entry, "locale", context)
+    name = text(entry, "name", context)
+    provenance = text(entry, "provenance", context)
     if not _LOCALE.fullmatch(locale):
         raise ValueError(f"{context}: invalid display locale {locale!r}; use language[-Script][-REGION]")
     if provenance not in _PROVENANCE:
         raise ValueError(f"{context}: invalid name provenance {provenance!r}")
     url = entry.get("url")
     if url is not None or provenance == "manufacturer":
-        url = _url(_text(entry, "url", context), context)
+        url = _url(text(entry, "url", context), context)
     _color(db, color_id, context)
     return color_id, locale, name, provenance, url
 
@@ -81,7 +60,7 @@ def name_rows(db: Connection, path: Path) -> list[NameRow]:
     """Validate the reviewed candidates; a maker's name wins over a translation for the same locale."""
     winners: dict[tuple[str, str], NameRow] = {}
     seen: set[tuple[str, str, str]] = set()
-    for i, entry in enumerate(_entries(path, "names"), start=1):
+    for i, entry in enumerate(entries(path, "names"), start=1):
         context = f"{path} name #{i}"
         if unknown := entry.keys() - _NAME_FIELDS:
             raise ValueError(f"{context}: unknown fields {', '.join(sorted(unknown))}")
@@ -109,8 +88,8 @@ def check_names(db: Connection) -> None:
 
 
 def _swatch(db: Connection, entry: dict[str, object], context: str) -> tuple[SwatchRow, bool]:
-    color_id = _text(entry, "color_id", context)
-    hex_code = _text(entry, "hex", context)
+    color_id = text(entry, "color_id", context)
+    hex_code = text(entry, "hex", context)
     if not _HEX.fullmatch(hex_code):
         raise ValueError(f"{context}: expected an uppercase #RRGGBB display swatch")
     color = _color(db, color_id, context)
@@ -124,13 +103,13 @@ def swatch_rows(db: Connection, path: Path) -> list[SwatchRow]:
     """Keep an approximation only while the named color lacks both kinds of sourced HEX."""
     found: list[SwatchRow] = []
     seen: set[str] = set()
-    for i, entry in enumerate(_entries(path, "swatches"), start=1):
+    for i, entry in enumerate(entries(path, "swatches"), start=1):
         context = f"{path} swatch #{i}"
         if unknown := entry.keys() - _SWATCH_FIELDS:
             raise ValueError(f"{context}: unknown fields {', '.join(sorted(unknown))}")
-        _text(entry, "why", context)
+        text(entry, "why", context)
         if "url" in entry:
-            _url(_text(entry, "url", context), context)
+            _url(text(entry, "url", context), context)
         swatch, sourced = _swatch(db, entry, context)
         color_id, _ = swatch
         if color_id in seen:

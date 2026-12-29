@@ -284,7 +284,11 @@ none, such as ABS's melting point: a row with no `low`, `high` or usual range.
 A filament no source lists any more keeps its type, placed from its material and colors as they
 were last listed; its values stay out of the types' defaults.
 
-For hardness and mechanical strength, see the [type-reference evidence and proposal](docs/mechanical-type-references.md).
+`type_references` holds what several makers' plain products of a type were measured at, for a filament
+with no result of its own: printed tensile strength for PLA and PETG, X-Y and Z apart. It is an observed
+range, not a default. [type-references.toml](type-references.toml) lists the products by hand, and
+[Mechanical type references](docs/mechanical-type-references.md) says which count, and why there is none
+for hardness. `catalog.sqlite` does not carry it yet.
 
 ### Tables
 
@@ -303,6 +307,8 @@ For hardness and mechanical strength, see the [type-reference evidence and propo
 | `errata` | value a sheet states that the catalog held back, or a whole sheet held back or not fetched or read | `filament_id`, `position`, `source` and `url` (the sheet or store page it came from), `property`, `direction`, `value`, `plus_minus` and `unit` (when the row could be read), `quote` (the sheet's row, word for word), `reason` and `kind` (below) |
 | `types` | filament type | `id` (such as `pla-cf`), `name` (`PLA-CF`), `base` (`PLA`), `trait` (`CF`, or none for the base's own) |
 | `type_values` | type's setting or property | `type_id`, `property`, `low` and `high` (the default: a range's ends, or one value twice), `usual_low`/`usual_high`, `from_type`, `source` (`table` or `catalog`), `url` (the table's), `count` (the catalog's), `level` (`enclosure`'s default) |
+| `type_references` | type's observed range of a result, in one direction | `type_id`, `property`, `direction`, `made`, `unit`, `low` and `high`, `makers` (how many independent makers it is of); not published yet |
+| `type_reference_evidence` | product behind a type's observed range | the range's key, `filament_id`, `maker` (who tested it, not always the brand), `low` and `high`, `url` (its sheet); not published yet |
 | `sheet_reads` | data sheet record | `filament_id`, the sheet's `sha256` and `url`, and the `record` as JSON |
 | `checks` | source | `checked_at`, the day a committed collect run last fetched it |
 | `sheet_checks` | filament's sheet | `filament_id`, `url`, `checked_at` (the day a committed run last fetched it), the `sha256` it had then, `failure`, why it could not be fetched or read that day, and `held_back`, why it was held back whole when last read |

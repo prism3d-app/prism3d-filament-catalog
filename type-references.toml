@@ -1,0 +1,133 @@
+# The plain products each type's reference is of (issue #232): what several makers' PLA was measured
+# at, for a filament of the type with no result of its own. catalog.storage.type_references takes their
+# printed tensile strengths from the catalog's measurements; no number is written here.
+#
+# List a product after reading its sheet, when all of this holds
+# (docs/mechanical-type-references.md):
+#   - it is the type's plain product: not silk, matte, translucent, filled, foaming or toughened;
+#   - its pieces were printed with 100% infill, and not annealed;
+#   - its tensile strength names X-Y or Z, or the sheet says it for the whole test;
+#   - the test is the maker's own, not another maker's numbers under a second name.
+#
+#   type       its type id
+#   maker      who made and tested it: one maker's brands count once
+#   filament   its catalog id
+#   says       the sheet's words on how the pieces were printed, as its record has them. When a new
+#              sheet says them no more, the product stops counting until someone reads it again
+#   direction  only when the sheet gives it for the whole test and not in the row, with `why`
+
+# ---------------------------------------------------------------- PLA
+# PrimaSelect PLA
+[[products]]
+type = "pla"
+maker = "KEXCELLED"
+filament = "a0926b5d-8453-52c6-832b-c303f073d169"
+says = "All test specimens were printed"
+direction = "XY"
+why = "The sheet, KEXCELLED's under Prima's name, says of the test: Printed horizontal X,Y-axis | Infill 100%"
+
+# SUNLU PLA
+[[products]]
+type = "pla"
+maker = "SUNLU"
+filament = "5ea8cd1d-e6ac-5816-97d5-346c8a8e0368"
+says = "Infill: 100%"
+
+# PolySonic PLA
+[[products]]
+type = "pla"
+maker = "Polymaker"
+filament = "fd908bd0-b592-5fcf-95ec-fb1ee9a9c676"
+says = "Infill 100 %"
+
+# PolyLite PLA
+[[products]]
+type = "pla"
+maker = "Polymaker"
+filament = "301ecce5-6817-5524-a1c8-d12caab3fbea"
+says = "Infill 100 %"
+
+# Overture PLA
+[[products]]
+type = "pla"
+maker = "Overture"
+filament = "77b4fddc-40ab-569b-b039-aba4abab5651"
+says = "infill = 100%"
+
+# Bambu Lab PLA Pure
+[[products]]
+type = "pla"
+maker = "Bambu Lab"
+filament = "60c248a0-1b72-58e1-9136-2e7afc1d4363"
+says = "rate at 100%"
+
+# 3DXTech Economy PLA
+[[products]]
+type = "pla"
+maker = "3DXTech"
+filament = "a22eeaef-c4c2-5613-b6c3-a64f24bcae23"
+says = "Infill: 100%"
+
+# Eryone PLA
+[[products]]
+type = "pla"
+maker = "Eryone"
+filament = "3cf41a8f-06e2-56c3-84f7-e5c55443c10a"
+says = "filling=100%"
+
+# eSUN PLA-Basic
+[[products]]
+type = "pla"
+maker = "eSUN"
+filament = "e25000db-7d11-517a-9bc4-cb747f4725da"
+says = "Infill Density 100%"
+
+# ---------------------------------------------------------------- PETG
+# eSUN PETG
+[[products]]
+type = "petg"
+maker = "eSUN"
+filament = "5196298d-0690-578a-a10e-41585abbb88a"
+says = "Infill Density 100%"
+
+# eSUN PETG-Basic
+[[products]]
+type = "petg"
+maker = "eSUN"
+filament = "a2ddc830-126e-573a-a4d5-1ed43d43c7f7"
+says = "Infill Density 100%"
+
+# Eryone PETG
+[[products]]
+type = "petg"
+maker = "Eryone"
+filament = "596587e1-e91d-57cf-ae8e-54307a27443c"
+says = "filling=100%"
+
+# Overture PETG
+[[products]]
+type = "petg"
+maker = "Overture"
+filament = "e2dfa49a-25c0-5d13-bece-afcb22336ab4"
+says = "infill = 100%"
+
+# SUNLU PETG
+[[products]]
+type = "petg"
+maker = "SUNLU"
+filament = "5e1be3f8-8e61-5a9b-927e-bbe5b7e30f0a"
+says = "填充 100%"
+
+# PolyLite PETG
+[[products]]
+type = "petg"
+maker = "Polymaker"
+filament = "b65d5d68-599a-50b0-a021-1a8901cdfa83"
+says = "Infill 100 %"
+
+# Bambu Lab PETG Basic
+[[products]]
+type = "petg"
+maker = "Bambu Lab"
+filament = "f67bb9a8-af35-5bfd-b99d-5711c868d92b"
+says = "Infill Density 100%"

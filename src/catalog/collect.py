@@ -209,6 +209,8 @@ class _Merge:
     dates_only: bool
     #: Rows of each table a retired source made, removed (catalog.storage.tables.drop_retired).
     retired: dict[str, int] = field(default_factory=dict)
+    #: Each product of type-references.toml that counts for no reference, and why.
+    unreferenced: list[str] = field(default_factory=list)
 
 
 def _merge(db: Connection, snapshots: Snapshots, work: _SheetWork, today: str, folder: Path) -> _Merge:
@@ -228,11 +230,12 @@ def _merge(db: Connection, snapshots: Snapshots, work: _SheetWork, today: str, f
     _refuse_losses(db, merged)
     written = tables.write(db, merged, today)
     tables.write_color_display(db, folder, today, written)
+    unused = tables.write_type_references(db, folder, today, written)
     _record_checks(db, snapshots, today)
     dates_only = only_dates_changed(db) and not held
     if dates_only:
         db.execute("rollback")
-    return _Merge(merged, written, refused, dates_only, retired)
+    return _Merge(merged, written, refused, dates_only, retired, unused)
 
 
 def _report(done: _Merge) -> None:
@@ -242,6 +245,8 @@ def _report(done: _Merge) -> None:
     gone = ", ".join(f"{count} {table}" for table, count in done.retired.items() if count)
     if gone:
         print(f"rows a retired source made, removed: {gone}")
+    for product in done.unreferenced:
+        print(f"type-references.toml: {product}")
     _report_left_aside(done.merged)
 
 
