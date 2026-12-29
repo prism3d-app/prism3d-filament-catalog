@@ -19,9 +19,21 @@ def entry(quote: str, value: float, unit: str = "MPa", **more: Any) -> dict[str,
     return {**given, "source_quote": quote, **more}
 
 
+def _notched(value: float, unit: str = "kJ/m2") -> dict[str, Any]:
+    return entry(f"Izod Impact, Notched ISO 180 {value} {unit}", value, unit, property="impact_strength_notched")
+
+
+def _modulus(value: float, unit: str = "MPa") -> dict[str, Any]:
+    return entry(f"Flexural Modulus ISO 178 {value} {unit}", value, unit, property="flexural_modulus")
+
+
 @pytest.mark.parametrize(
     "sent",
     [
+        _notched(94),
+        _notched(140, "J/m"),
+        _modulus(15000),
+        _modulus(10.2, "GPa"),
         entry("Tensile Strength (X-Y) ISO 527, GB/T 1040 38 ± 2.5 MPa", 38, plus_minus=2.5),
         entry("Tensile strength … 48 MPa ASTM D638 at break, 50 mm/min", 48),
         entry("Bending Strength (X-Y) ISO 178, GB/T 9341 3.20 ± 0.07 MPa", 3.2, plus_minus=0.07),
@@ -51,6 +63,9 @@ def test_a_row_with_no_number_but_its_own_is_clear(sent: dict[str, Any]) -> None
         (entry("HDT A ISO 75 molded sample °C 90", 90, "°C"), "", "the pieces were moulded"),
         (entry("Tensile strength (dry) 55 MPa ISO 527", 55), "", "dry or conditioned"),
         (entry("Tensile Strength 42 MPa", 42), "Mechanical properties (unfoamed)", "before it foams"),
+        (_notched(140), "", "is it in J/m?"),
+        (_modulus(16596), "", "a modulus above 15000 MPa"),
+        (_modulus(16.6, "GPa"), "", "a modulus above 15000 MPa"),
     ],
 )
 def test_what_a_person_caught_before_is_held(held: dict[str, Any], text: str, why: str) -> None:

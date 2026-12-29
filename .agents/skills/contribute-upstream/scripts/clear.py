@@ -48,6 +48,14 @@ _kept = re.compile(r"\bdry\b|\bconditioned\b", re.IGNORECASE)
 #: Results of the plastic before it foams, as FormFutura's "Mechanical properties (unfoamed)": a print of it is weaker.
 _unfoamed = re.compile(r"\bunfoamed\b", re.IGNORECASE)
 
+#: The most a filament's notched impact is taken for, in kJ/m²: Inslogic's PEEK is given as 140, where others'
+#: are 7 and 12, as if it were J/m.
+MOST_NOTCHED = 100
+#: The most a modulus is taken for, in MPa: Inslogic's PA6-GF25 is given as 16,596, more than any carbon fiber nylon.
+MOST_MODULUS = 15_000
+#: What a unit of stiffness is in MPa.
+_IN_MPA = {"MPa": 1.0, "GPa": 1000.0, "psi": 0.00689476, "ksi": 6.89476}
+
 #: What a sheet calls each setting. One of another's words between a label and its number means the
 #: number may be the other's.
 WORDS = {
@@ -112,6 +120,16 @@ def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
         return "its row has another number"
     if entry["unit"] in _DEGREES and not _plain(entry, re.sub(r"[@(]?\s*\d+[.,]\d+\s*MPa\)?", " ", quote)):
         return "its row has another number"
+    return _too_much(entry)
+
+
+def _too_much(entry: Mapping[str, Any]) -> str | None:
+    """Why the sheet's own number is more than a filament's is likely to be, or ``None``."""
+    name, value, unit = entry["property"], float(entry["value"]), entry["unit"]
+    if name == "impact_strength_notched" and unit == "kJ/m2" and value >= MOST_NOTCHED:
+        return f"a notched impact of {MOST_NOTCHED} kJ/m² or more: is it in J/m?"
+    if name.endswith("_modulus") and value * _IN_MPA.get(unit, 0) > MOST_MODULUS:
+        return f"a modulus above {MOST_MODULUS} MPa, more than a filament's is likely to be"
     return None
 
 
