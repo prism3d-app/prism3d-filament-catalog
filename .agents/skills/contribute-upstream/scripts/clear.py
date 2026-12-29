@@ -59,6 +59,13 @@ WORDS = {
     "dry": r"\bdry\w*|trockn\w*",
     "density": r"densit\w*|specific\s+gravity|dichte",
 }
+#: What a sheet calls a setting it may give one number for. Another speed, as of retraction, is not one.
+_LABELS = {
+    "fan_speed": r"(?:cooling\s+)?fan(?:\s+(?:speed|size|cooling))?",
+    "print_speed": r"print(?:ing)?\s+speed",
+}
+#: What makes one number the most of a range.
+_LIMIT = r"[<≤＜]|up\s+to|max(?:imum)?\b\.?"
 #: How far a setting's numbers may be from its label, in characters.
 MOST_APART = 120
 
@@ -167,6 +174,20 @@ def words_of(name: str, values: list[float], text: str) -> str | None:
     return None
 
 
+def one_number(field: str, value: float, text: str, limit: bool) -> str | None:
+    """Where the sheet gives a setting one number, right after its label: the most of it when ``limit``
+    ("Printing Speed < 250 mm/s"), or all of it ("Fan Speed 100%"). ``None`` when nowhere, and when it gives
+    the setting another number too, as for how its test pieces were printed."""
+    lead = rf"[\s:：|]*(?:\[[^\]]*\]\s*)?({_LIMIT})?\s*"
+    given = re.compile(
+        rf"(?<![\w-])(?:{_LABELS[field]}){lead}(\d+(?:[.,]\d+)?)(?:\s*(?:%|\(?mm/s\)?))?(\s*[-‐–—−~(*]|\d)?",
+        re.IGNORECASE,
+    )
+    found = [each for each in given.finditer(text) if bool(each[1]) or not limit]
+    same = all(_values(each[2]) == [value] and bool(each[1]) == limit and not each[3] for each in found)
+    return " ".join(found[0][0].split()) if found and same else None
+
+
 def settings_words(settings: Mapping[str, float], text: str) -> tuple[dict[str, str], dict[str, str]]:
     """For each setting, the sheet's words that give it, and for each other why a person should look."""
     clear: dict[str, str] = {}
@@ -180,6 +201,10 @@ def settings_words(settings: Mapping[str, float], text: str) -> tuple[dict[str, 
         elif field not in WORDS:
             unclear[name] = "the sheet's words for it are not looked for"
             continue
+        elif field in _LABELS and len(ends) == 1 and name.startswith("max_"):
+            words = one_number(field, ends[0], text, limit=True)
+        elif field == "fan_speed" and len(ends) == 2 and ends[0] == ends[1]:
+            words = one_number(field, ends[0], text, limit=False)
         elif field != "density" and (len(ends) < 2 or ends[0] == ends[1]):
             unclear[name] = "the sheet gives one number, not a range: is it a minimum, a maximum or neither?"
             continue
@@ -199,4 +224,16 @@ def above_most(settings: Mapping[str, float], has: Mapping[str, Any]) -> dict[st
         name: f"the database's `max_{name}` is {most}, which is less"
         for name, value in settings.items()
         if (most := has.get(f"max_{name}")) is not None and value > most
+    }
+
+
+def below_least(settings: Mapping[str, float], has: Mapping[str, Any]) -> dict[str, str]:
+    """Each maximum below the least the database has for it, as a sheet's "Printing Speed < 100 mm/s" where
+    the database's least is 150: one of the two is wrong."""
+    return {
+        name: f"the database's `{least}` is {has[least]}, which is more"
+        for name, value in settings.items()
+        if name.startswith("max_")
+        and has.get(least := name.replace("max_", "min_", 1)) is not None
+        and value < has[least]
     }

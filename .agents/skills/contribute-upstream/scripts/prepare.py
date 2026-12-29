@@ -19,7 +19,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import urlsplit
 
-from clear import above_most, annealed_as, conditioned, laid, settings_words, swapped_loads, unclear_entry  # type: ignore[import-not-found]
+from clear import above_most, annealed_as, below_least, conditioned, laid, settings_words, swapped_loads, unclear_entry  # type: ignore[import-not-found]
 from entries import Sheet, entries_of, settings_of  # type: ignore[import-not-found]
 from ofd.enrich.verify import Fetcher, normalize, pdf_text  # type: ignore[import-not-found]
 from ofd.review.sustainability import verify_sourced  # type: ignore[import-not-found]
@@ -90,7 +90,7 @@ def _hold(done: dict[str, Any], sheet: Sheet, has: dict[str, Any]) -> None:
         if other in done["differs"]:
             unclear[name] = f"the database has another `{other}` than the sheet"
             del clear[name]
-    for name, why in above_most(done["added"], has).items():
+    for name, why in {**above_most(done["added"], has), **below_least(done["added"], has)}.items():
         unclear[name] = why
         clear.pop(name, None)
     done["held"] += [(name, done["added"][name], why, "") for name, why in unclear.items()]

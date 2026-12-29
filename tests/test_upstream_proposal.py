@@ -114,7 +114,53 @@ def test_a_setting_is_clear_when_its_label_and_numbers_stand_together() -> None:
     assert words["min_print_temperature"] == words["max_print_temperature"] == "Nozzle temperature 190~220℃"
     assert words["min_bed_temperature"] == "Bed temperature 50 - 60 °C"
     assert words["dry_time"] == "Drying setting 55˚C for 6h"
-    assert set(unclear) == {"min_fan_speed", "max_fan_speed", "min_nozzle_diameter"}
+    assert words["min_fan_speed"] == words["max_fan_speed"] == "Cooling fan 100%"
+    assert set(unclear) == {"min_nozzle_diameter"}
+
+
+@pytest.mark.parametrize(
+    ("text", "settings"),
+    [
+        ("Printing Speed < 250 mm/s", {"max_print_speed": 250}),
+        ("Printing Speed ＜250mm/s", {"max_print_speed": 250}),
+        ("Printing speed ≤250 mm/s", {"max_print_speed": 250}),
+        ("Print Speed Up to 250 mm/s", {"max_print_speed": 250}),
+        ("Print Speed [mm/s] up to 250", {"max_print_speed": 250}),
+        ("Printing Speed < 250 mm/s. Print test: Printing speed 40 mm/s", {"max_print_speed": 250}),
+        ("Fan Speed max. 15%", {"max_fan_speed": 15}),
+        ("Fan Speed: 100%", {"min_fan_speed": 100, "max_fan_speed": 100}),
+        ("Cooling Fan Speed [%] 50", {"min_fan_speed": 50, "max_fan_speed": 50}),
+        ("Fan Speed 100% Test conditions: Fan speed 100%", {"min_fan_speed": 100, "max_fan_speed": 100}),
+    ],
+)
+def test_one_number_is_clear_as_an_upper_limit_or_as_the_whole_fan_speed(text: str, settings: dict[str, float]) -> None:
+    words, unclear = clear.settings_words(settings, text)
+    assert (set(words), unclear) == (set(settings), {})
+
+
+@pytest.mark.parametrize(
+    ("text", "settings"),
+    [
+        ("Print speed 25 mm/s", {"min_print_speed": 25, "max_print_speed": 25}),
+        ("Print speed 25 mm/s", {"max_print_speed": 25}),
+        ("Print speed > 25 mm/s", {"max_print_speed": 25}),
+        ("Retraction speed < 40 mm/s", {"max_print_speed": 40}),
+        ("Printing Speed < 250 mm/s, Printing Speed < 300 mm/s", {"max_print_speed": 250}),
+        ("Fan Speed 100% Test conditions: Fan speed 50%", {"min_fan_speed": 100, "max_fan_speed": 100}),
+        ("Fan Speed 30 (0–50*)", {"min_fan_speed": 30, "max_fan_speed": 30}),
+        ("Fan Speed max. 15%", {"min_fan_speed": 15, "max_fan_speed": 15}),
+        ("Fan Speed 100%", {"max_fan_speed": 100}),
+        ("Fan Speed 0-100%", {"min_fan_speed": 100, "max_fan_speed": 100}),
+    ],
+)
+def test_one_number_that_could_mean_something_else_is_held(text: str, settings: dict[str, float]) -> None:
+    words, unclear = clear.settings_words(settings, text)
+    assert (words, set(unclear)) == ({}, set(settings))
+
+
+def test_a_maximum_below_the_databases_least_for_it_is_held() -> None:
+    has = {"min_print_speed": 150, "min_fan_speed": 20}
+    assert list(clear.below_least({"max_print_speed": 100, "max_fan_speed": 20}, has)) == ["max_print_speed"]
 
 
 @pytest.mark.parametrize(
