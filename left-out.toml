@@ -63,3 +63,17 @@ name = "Mosaic PLA"
 property = "elongation_at_break"
 value = 31.3
 why = "The sheet writes 31.30%, which the database's own check does not match with 31.3. Left out of SimplyPrint/open-filament-database#1075."
+
+[[left_out]]
+filament = "39e3065a-463a-57c1-8ab5-9aaf9fab67ab"
+name = "SUNLU PETG 2.0"
+property = "tensile_modulus"
+value = 500
+why = "Far too low beside the sheet's own flexural modulus of 1,900 and 1,650 MPa. Taken out of SimplyPrint/open-filament-database#1168."
+
+[[left_out]]
+filament = "39e3065a-463a-57c1-8ab5-9aaf9fab67ab"
+name = "SUNLU PETG 2.0"
+property = "tensile_modulus"
+value = 300
+why = "Far too low beside the sheet's own flexural modulus of 1,900 and 1,650 MPa. Taken out of SimplyPrint/open-filament-database#1168."
