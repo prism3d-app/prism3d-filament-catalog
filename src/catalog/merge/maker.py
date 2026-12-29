@@ -5,6 +5,8 @@ A record names the Open Filament Database filament it is for. A record whose fil
 catalog does not have is left out, and reported.
 """
 
+from dataclasses import replace
+
 from catalog.datasheets.record import MATERIAL_PROPERTIES, DatasheetRecord
 from catalog.datasheets.record import Measurement as SheetResult
 from catalog.datasheets.record import Range as Ends
@@ -91,11 +93,31 @@ def measurement(result: SheetResult) -> Measurement:
 
 def _results(filament: Filament, record: DatasheetRecord) -> None:
     """The sheet's results, then each result the catalog already had for a property and direction the
-    sheet does not give."""
+    sheet does not give. One of those that is a sheet's result again, with the direction the sheet's own
+    row lacks, gives it that instead of standing beside it."""
     offered = [measurement(result) for result in record.get("measurements") or []]
     if not offered:
         return
     given = {(result.property, result.direction) for result in offered}
-    kept = [result for result in filament.datasheet if (result.property, result.direction) not in given]
+    kept: list[Measurement] = []
+    for had in filament.datasheet:
+        if (had.property, had.direction) in given:
+            continue
+        at = next((at for at, result in enumerate(offered) if _again(had, result)), None)
+        if at is None:
+            kept.append(had)
+        else:
+            offered[at] = replace(offered[at], direction=had.direction, made=had.made)
     filament.datasheet = offered + kept
     filament.sources["datasheet"] = MAKER
+
+
+def _again(had: Measurement, result: Measurement) -> bool:
+    """Whether ``had`` is the sheet's ``result`` again, with the direction its row does not name, as the
+    Open Filament Database has 3DXTech's from "Specimen Orientation: XY Flat" beside the table: the same
+    numbers, of pieces the sheet says nothing else of."""
+
+    def numbers(of: Measurement) -> tuple[object, ...]:
+        return of.property, of.unit, of.value, of.plus_minus, of.low, of.high, of.approximate
+
+    return result.direction is None and result.made in (None, had.made) and numbers(had) == numbers(result)
