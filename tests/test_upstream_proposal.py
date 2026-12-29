@@ -173,6 +173,19 @@ def test_one_number_that_could_mean_something_else_is_held(text: str, settings: 
     assert (words, set(unclear)) == ({}, set(settings))
 
 
+@pytest.mark.parametrize(
+    ("linked", "why"),
+    [
+        ("https://b.test/files/pla.pdf?v=2", None),
+        ("https://a.test/petg.pdf", "read from another sheet than the database links"),
+        (None, "the database links no sheet for this filament"),
+        ("", "the database links no sheet for this filament"),
+    ],
+)
+def test_a_missing_link_is_told_from_another_sheet(linked: str | None, why: str | None) -> None:
+    assert clear.other_sheet(linked, "https://a.test/pla.pdf") == why
+
+
 def test_a_maximum_below_the_databases_least_for_it_is_held() -> None:
     has = {"min_print_speed": 150, "min_fan_speed": 20}
     assert list(clear.below_least({"max_print_speed": 100, "max_fan_speed": 20}, has)) == ["max_print_speed"]
