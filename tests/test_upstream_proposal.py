@@ -19,6 +19,10 @@ clear = script(f"{SCRIPTS}/clear.py")
 STANDARDS = {"flexural": "ISO 178", "impact": "ISO 180", "heat": "ISO 75", "vicat": "ISO 306"}
 
 
+#: Bambu Lab's row of two results.
+BOTH = "Impact Strength (X-Y) ISO 179, GB/T 1043 31.5 ± 2.2 kJ/m²; 6.2 ± 1.8 kJ/m² (notched)"
+
+
 def entry(quote: str, value: float, unit: str = "MPa", **more: Any) -> dict[str, Any]:
     name = more.get("property", "tensile_strength")
     standard = STANDARDS.get(name.split("_")[0], "ISO 527")
@@ -53,6 +57,12 @@ def _modulus(value: float, unit: str = "MPa") -> dict[str, Any]:
             "(X-Y) Izod Impact Strength ISO 180 23℃ KJ/m2 10±3", 10, "kJ/m2", property="impact_strength", plus_minus=3
         ),
         entry("Vicat Softening Temp. ISO 306 5kg, 50℃/h ℃ 54", 54, "°C", property="vicat_softening"),
+        entry("Tensile strength (23 ºC, 50mm/min) 50 MPa ISO 527-1/-2", 50),
+        entry("HDT B (0.45mn/m2) 63°C ISO 75", 63, "°C", property="heat_deflection_045"),
+        entry("Heat distortion temp. HDT A ISO 75 80x10x4mm °C 200", 200, "°C", property="heat_deflection_18"),
+        entry("Charpy ISO 179 1eU 80x10x4mm kJ/m² 47", 47, "kJ/m2", property="impact_strength"),
+        entry(BOTH, 31.5, "kJ/m2", property="impact_strength", plus_minus=2.2),
+        entry(BOTH, 6.2, "kJ/m2", property="impact_strength_notched", plus_minus=1.8),
     ],
     ids=lambda each: str(each["source_quote"]),
 )
@@ -83,6 +93,11 @@ def test_a_standard_of_its_own_test_or_one_not_known_holds_nothing(name: str, st
         (entry("Tensile Strength ASTM D638 MPa 40", 40), "Annealed at 110°C", "the sheet speaks of annealing"),
         (entry("Tensile Strength, psi (MPa) 5,802 (40) 4,641 (32)", 40), "", "its row has another number"),
         (entry("Elongation at break 14 74 % ISO 527", 14, "%"), "", "its row has another number"),
+        (
+            entry(BOTH, 6.2, "kJ/m2", property="impact_strength", plus_minus=1.8),
+            "",
+            "its row has another number",
+        ),
         (entry("Charpy 8.5 kJ/m2", 8.5, "kJ/m2", property="impact_strength", standard=None), "", "Izod or Charpy"),
         (
             entry("Izod 16 J/m ASTM D256 23 °C", 16, "J/m", property="impact_strength", standard="ASTM D256 23 °C"),
@@ -287,6 +302,79 @@ def test_a_glass_bed_and_an_empty_annealing_setting_hold_nothing(text: str) -> N
     sent = entry("Tensile strength 40 MPa", 40)
     assert clear.unclear_entry(sent, text) is None
     assert clear.unclear_entry(sent, f"{text} Notched (annealed)") is not None
+
+
+@pytest.mark.parametrize(
+    ("text", "settings"),
+    [
+        ("Speed\nmm/s\n250-270 50-100\n270-290 100-200\nPlate Temp. 80-100℃", {"min": 50, "max": 200}),
+        ("Speed mm/s 240-260 ≤300 Plate Temp. 70-80℃", {"max": 300}),
+        ("Printing Speed 240-250 °C at 50-100 mm/s 250-260 °C at 100-200 mm/s Bed 80 °C", {"min": 50, "max": 200}),
+        ("Fan Speed Printing Speed 190- 230℃ 45-60°C 100% 40 - 100mm/s Based on 0.4 mm", {"min": 40, "max": 100}),
+    ],
+)
+def test_print_speeds_by_temperature_are_clear_from_the_least_to_the_most(
+    text: str, settings: dict[str, float]
+) -> None:
+    given = {f"{end}_print_speed": value for end, value in settings.items()}
+    assert set(clear.settings_words(given, text)[0]) == set(given)
+    assert not clear.settings_words({**given, "max_print_speed": 150}, text)[0]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Retraction Speed 250-270 50-100",
+        "Speed mm/s 250-270 50-100 Speed mm/s 250-270 50-120",
+        "Speed mm/s 390 30 420 60",
+        "Printing Speed 230-250 80-100°C",
+        "Test specimens were printed at a printing speed 230-250 50-100",
+    ],
+)
+def test_other_speeds_by_temperature_are_held(text: str) -> None:
+    assert not clear.settings_words({"min_print_speed": 50, "max_print_speed": 100}, text)[0]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nozzle Size 0.4, 0.6 ( recommended ), 0.8 mm Nozzle Temperature 240 °C",
+        "Nozzle: ≥ 0.4mm",
+        "Nozzle .4 mm or larger",
+        "nozzle diameter 0.4-1.0 mm Based on a 0.2 mm nozzle",
+        "Nozzle\n \nSize\n \n0.4\n，\n0.6\n \nmm",
+    ],
+)
+def test_the_smallest_nozzle_a_sheet_names_is_clear(text: str) -> None:
+    assert "min_nozzle_diameter" in clear.settings_words({"min_nozzle_diameter": 0.4}, text)[0]
+    assert "min_nozzle_diameter" in clear.settings_words({"min_nozzle_diameter": 0.6}, text)[1]
+
+
+@pytest.mark.parametrize("text", ["Nozzle Size 0.4mm", "0.4 mm nozzle", "Nozzle Size 0.4, 0.6 mm Nozzle: ≥ 0.2"])
+def test_one_nozzle_or_two_smallest_are_held(text: str) -> None:
+    assert "min_nozzle_diameter" in clear.settings_words({"min_nozzle_diameter": 0.4}, text)[1]
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("Cooling Fan Speed Off Bed Type", True),
+        ("cooling fan speed off print speed 30-120 mm/s", True),
+        ("turn the fan off for the first few layers", False),
+        ("fan speed off or run very low (10%)", False),
+    ],
+)
+def test_a_fan_that_stays_off_has_no_speed(text: str, said: bool) -> None:
+    assert bool(clear.settings_words({"min_fan_speed": 0, "max_fan_speed": 0}, text)[0]) is said
+
+
+@pytest.mark.parametrize(
+    ("text", "why"),
+    [("menu account 0 vat 0% orders", "NO_TEXT"), ("", "NO_TEXT"), ("Temperatura stołu 60-80 °C", "NO_WORDS")],
+)
+def test_says_when_a_sheet_has_no_text_to_check(text: str, why: str) -> None:
+    given = {"min_bed_temperature": 60, "max_bed_temperature": 80}
+    assert set(clear.settings_words(given, text)[1].values()) == {getattr(clear, why)}
 
 
 @pytest.fixture
