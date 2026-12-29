@@ -9,6 +9,10 @@ and color the open filament catalogs list, merged into one, with makers' own tec
 over them. Data sheets give what the open catalogs lack: print settings, density and test results
 such as tensile strength and heat deflection. Every value names the source it came from.
 
+The [Prism3D architecture guide](https://github.com/prism3d-app/prism3d-architecture/blob/main/docs/catalog.md)
+follows a color from its source to a workshop. Prism3D bundles a published snapshot, not this
+repository's `catalog.db`. Each workshop keeps its own spool inventory.
+
 [Contribute](CONTRIBUTING.md) · [Report a catalog issue](https://github.com/prism3d-app/prism3d-filament-catalog/issues/new/choose) · [Security](SECURITY.md)
 
 ## The data
