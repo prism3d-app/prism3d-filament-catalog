@@ -69,11 +69,11 @@ filament = "39e3065a-463a-57c1-8ab5-9aaf9fab67ab"
 name = "SUNLU PETG 2.0"
 property = "tensile_modulus"
 value = 500
-why = "Far too low beside the sheet's own flexural modulus of 1,900 and 1,650 MPa. Taken out of SimplyPrint/open-filament-database#1168."
+why = "Far too low beside the sheet's own flexural modulus of 1,900 and 1,650 MPa. SimplyPrint/open-filament-database#1168 was merged with it all the same."
 
 [[left_out]]
 filament = "39e3065a-463a-57c1-8ab5-9aaf9fab67ab"
 name = "SUNLU PETG 2.0"
 property = "tensile_modulus"
 value = 300
-why = "Far too low beside the sheet's own flexural modulus of 1,900 and 1,650 MPa. Taken out of SimplyPrint/open-filament-database#1168."
+why = "Far too low beside the sheet's own flexural modulus of 1,900 and 1,650 MPa. SimplyPrint/open-filament-database#1168 was merged with it all the same."
