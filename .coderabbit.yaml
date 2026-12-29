@@ -1,13 +1,45 @@
-# Collect pull requests change only catalog.db and ERRATA.md, which the collect App writes and CI
-# checks (verify, guard, catalog-errata --check). With both filtered out, a collect pull request
-# has nothing for CodeRabbit to review.
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v3.json
 version: 3
-inheritance: true
+inheritance: false
+
 reviews:
-  output:
-    summary:
-      placement: walkthrough
+  # A positive label opts in a ready PR, not every push to its branch.
+  auto_review:
+    enabled: false
+    labels: ["review:deep"]
+    drafts: false
+    incremental_review: false
+
   behavior:
+    profile: chill
+    auto_approvals:
+      enabled: false
     path_filters:
       - "!catalog.db"
       - "!ERRATA.md"
+    code_guidelines:
+      enabled: true
+      filePatterns:
+        - "REVIEW.md"
+        - files: "docs/development/testing.md"
+          applyTo: "**/tests/**,**/__tests__/**,**/*_test.py"
+
+  output:
+    summary:
+      placement: "off"
+    agent_fixes: true
+    walkthrough:
+      collapse: true
+      review_status: false
+      changed_files_summary: false
+      related_issues: false
+      related_prs: false
+    metadata:
+      labels: {mode: "off"}
+      reviewers: {mode: "off"}
+
+  tools:
+    biome: {enabled: false}
+    ruff: {enabled: false}
+    markdownlint: {enabled: false}
+    languagetool: {enabled: false}
