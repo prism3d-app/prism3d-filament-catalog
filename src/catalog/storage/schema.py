@@ -261,6 +261,40 @@ TABLES = [
         ["type_id", "property"],
         kept=False,
     ),
+    # What several makers' products of a type were measured at (issue #232), for a filament with no
+    # result of its own, and the products behind each range (catalog.storage.type_references).
+    Table(
+        "type_references",
+        [
+            ("type_id", "text not null"),
+            ("property", "text not null"),
+            ("direction", "text not null"),
+            ("made", "text not null"),
+            ("unit", "text not null"),
+            ("low", "real not null"),
+            ("high", "real not null"),
+            # How many independent makers' products the range is of.
+            ("makers", "integer not null"),
+        ],
+        ["type_id", "property", "direction", "made"],
+        kept=False,
+    ),
+    Table(
+        "type_reference_evidence",
+        [
+            ("type_id", "text not null"),
+            ("property", "text not null"),
+            ("direction", "text not null"),
+            ("made", "text not null"),
+            ("filament_id", "text not null"),
+            ("maker", "text not null"),
+            ("low", "real not null"),
+            ("high", "real not null"),
+            ("url", "text not null"),
+        ],
+        ["type_id", "property", "direction", "made", "filament_id"],
+        kept=False,
+    ),
 ]
 
 BY_NAME = {table.name: table for table in TABLES}
