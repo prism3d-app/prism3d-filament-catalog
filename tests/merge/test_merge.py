@@ -10,10 +10,10 @@ import pytest
 from catalog.datasheets.record import DatasheetRecord
 from catalog.feeds import ofdb as ofdb_feed
 from catalog.feeds import openprinttag as tag_feed
-from catalog.merge import ofdb
+from catalog.merge import maker, ofdb
 from catalog.merge.build import Merged, build
 from catalog.merge.ids import History, Kept, id
-from catalog.merge.model import Color, Filament
+from catalog.merge.model import Color, Filament, Measurement
 from catalog.sources import MAKER, OFDB, OPENPRINTTAG, attribution
 from tests.helpers import FIXTURES
 
@@ -480,6 +480,51 @@ def test_results_are_taken_one_property_and_direction_at_a_time() -> None:
     assert sheet.datasheet[0].plus_minus == 1.5
     assert sheet.datasheet[0].standard == "ISO 527"
     assert sheet.sources["datasheet"] == MAKER
+
+
+def _result(source: str, direction: str | None, value: float | None = 50, **more: Any) -> Measurement:
+    return Measurement("tensile_strength", direction, value, None, "MPa", "ISO 527", source, **more)
+
+
+def _put_together(had: list[Measurement], given: list[dict[str, Any]]) -> list[tuple[Any, ...]]:
+    """What a filament holds once a sheet's results are put into those the Open Filament Database has."""
+    found = filament(merged(records=[]), "prusa-petg")
+    found.datasheet = had
+    result = {"property": "tensile_strength", "plus_minus": None, "unit": "MPa", "standard": "ISO 527/2", "made": None}
+    record: Any = {"filament": found.id, "sheet": {"url": "https://example.test"}}
+    record["measurements"] = [{**result, **each} for each in given]
+    maker.apply([found], [record])
+    return [(r.direction, r.value, r.made, r.standard, r.source) for r in found.datasheet]
+
+
+@pytest.mark.parametrize("said", ["printed", None])
+def test_a_sheets_result_takes_the_direction_the_database_has_for_it(said: str | None) -> None:
+    had = [_result(OFDB, "XY", made="printed")]
+    assert _put_together(had, [{"direction": None, "value": 50, "made": said}]) == [
+        ("XY", 50, "printed", "ISO 527/2", MAKER)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("had", "given"),
+    [
+        ({"value": 51}, {}),
+        ({"value": None, "low": 50}, {}),
+        ({"made": "annealed"}, {}),
+        # Each has a direction, as Prusament's X-Y and X-Z results do.
+        ({"direction": "XZ"}, {"direction": "XY"}),
+    ],
+    ids=["another number", "a bound", "other pieces", "another direction"],
+)
+def test_a_result_that_is_not_the_sheets_again_is_kept_beside_it(had: dict[str, Any], given: dict[str, Any]) -> None:
+    other = _result(OFDB, **{"direction": "XY", "made": "printed", **had})
+    assert len(_put_together([other], [{"direction": None, "value": 50, "made": "printed", **given}])) == 2
+
+
+def test_one_result_of_a_sheet_takes_one_direction() -> None:
+    had = [_result(OFDB, "XY", made="printed"), _result(OFDB, "Z", made="printed")]
+    found = _put_together(had, [{"direction": None, "value": 50, "made": "printed"}])
+    assert [(direction, source) for direction, *_, source in found] == [("XY", MAKER), ("Z", OFDB)]
 
 
 def test_without_a_sheet_every_value_is_the_open_sources() -> None:

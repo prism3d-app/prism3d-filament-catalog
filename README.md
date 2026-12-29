@@ -41,7 +41,9 @@ The Open Filament Database is the base. OpenPrintTag fills the values it lacks a
 lacks; a maker's sheet then replaces each value it states. A maker's store page is read as its sheet
 only for a filament that has no sheet, so a maker's PDF data sheet ranks first, then its store page,
 then the Open Filament Database, then OpenPrintTag. A sheet's results are taken one property
-and direction at a time. The Open Filament Database's results are first given the names our readers
+and direction at a time. A sheet's result whose row names no direction takes the one the Open Filament
+Database has for the same result, as 3DXTech's do, whose sheets give it beside the table; the two are
+one result, not two. The Open Filament Database's results are first given the names our readers
 use: its `yield_strength` is `tensile_strength_yield`, and its `impact_strength` is
 `izod_impact_strength` where the row it quotes says Izod.
 
