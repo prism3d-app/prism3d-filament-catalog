@@ -182,16 +182,19 @@ def propose(
     passed: set[str],
     most: int,
     without: dict[str, set[tuple[str, float]]] | None = None,
+    only: str = "",
 ) -> tuple[list[tuple[str, list[dict[str, Any]]]], dict[str, list[dict[str, Any]]], Counter[str]]:
     """The makers with the most values clear to send with what was filled for each one's filaments, what was read
     of every maker's, and how many of its sheets could not be read. The files of those not taken, and those in
-    ``passed``, are put back as they were."""
+    ``passed``, are put back as they were. With ``only``, no other maker is taken."""
     signed = claimed(database.root)
     makers: dict[str, list[dict[str, Any]]] = {}
     for record in sorted(records, key=lambda each: (each["brand"].casefold(), each["name"].casefold())):
         path = database.paths.get(record["filament"])
         if path and path.split("/")[1] not in signed and (database.root / path).is_file():
             makers.setdefault(record["brand"], []).append(record)
+    if only and only not in makers:
+        raise SystemExit(f"no maker {only!r} to send: name one of {', '.join(makers)}")
     read: dict[str, list[dict[str, Any]]] = {}
     unread: Counter[str] = Counter()
     found = []
@@ -221,19 +224,21 @@ def propose(
             found.append((count, maker, ready))
     if makers and not any(read.values()):
         raise SystemExit("no sheet could be read: this is no quiet week")
-    found.sort(key=lambda each: -each[0])  # of two with as many, the first by name
-    for _, maker, _ in found[most:]:
+    # Of two with as many, the first by name.
+    found.sort(key=lambda each: -each[0])
+    taken = [each for each in found if only in ("", each[1])][:most]
+    for _, maker, _ in (each for each in found if each not in taken):
         for file, raw in was[maker].items():
             file.write_bytes(raw)
-    return [(maker, done) for _, maker, done in found[:most]], read, unread
+    return [(maker, done) for _, maker, done in taken], read, unread
 
 
 def main() -> None:
     records, pulls, folder = (Path(each) for each in sys.argv[1:4])
-    most = int(sys.argv[4])
+    most, only = int(sys.argv[4]), sys.argv[5] if len(sys.argv) > 5 else ""
     passed = under_way(json.loads(pulls.read_text(encoding="utf-8")))
     given = json.loads(records.read_text(encoding="utf-8"))["records"]
-    found, read, unread = propose(Database(Path.cwd()), given, passed, most, left_out(LEFT_OUT))
+    found, read, unread = propose(Database(Path.cwd()), given, passed, most, left_out(LEFT_OUT), only)
     folder.mkdir(parents=True)
     if (text := waiting(read, unread)) is not None:
         (folder / "waiting.md").write_text(text + "\n", encoding="utf-8")

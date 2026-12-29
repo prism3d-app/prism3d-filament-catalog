@@ -18,6 +18,10 @@ on:
         description: The most pull requests to send; 0 only rewrites the issue
         type: number
         default: 1
+      maker:
+        description: Only this maker, named as the database has it; the ones with the most values when empty
+        type: string
+        default: ""
 concurrency: upstream
 permissions:
   contents: read
@@ -71,10 +75,11 @@ jobs:
       - name: Prepare the next makers
         env:
           LEFT: ${{ steps.ours.outputs.left }}
+          MAKER: ${{ inputs.maker }}
         run: |
           cd "$RUNNER_TEMP/database"
           uv run --locked python "$GITHUB_WORKSPACE/.agents/skills/contribute-upstream/scripts/propose.py" \
-            "$RUNNER_TEMP/records.json" "$RUNNER_TEMP/pulls.json" "$RUNNER_TEMP/proposals" "$LEFT"
+            "$RUNNER_TEMP/records.json" "$RUNNER_TEMP/pulls.json" "$RUNNER_TEMP/proposals" "$LEFT" "$MAKER"
           if [ -d "$RUNNER_TEMP/proposals/01" ]; then uv run --locked -m ofd validate; fi
       - name: Pack it
         id: pack
