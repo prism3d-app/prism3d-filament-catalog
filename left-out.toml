@@ -105,3 +105,66 @@ name = "eSUN PLA-Wood"
 property = "max_fan_speed"
 value = 100
 why = 'The sheet recommends 100%, but one of its precautions breaks off at "Suggest to close", which may be of the fan.'
+
+[[left_out]]
+filament = "a8c5b358-d0fd-5adf-87e2-108fd7d9d0c0"
+name = "Siddament ABS"
+property = "min_fan_speed"
+value = 50
+why = "Siddament prints one block of settings on its sheets for PLA, PETG, ABS and ASA alike, and this part of it does not suit ABS."
+
+[[left_out]]
+filament = "a8c5b358-d0fd-5adf-87e2-108fd7d9d0c0"
+name = "Siddament ABS"
+property = "max_fan_speed"
+value = 100
+why = "Siddament prints one block of settings on its sheets for PLA, PETG, ABS and ASA alike, and this part of it does not suit ABS."
+
+[[left_out]]
+filament = "a8c5b358-d0fd-5adf-87e2-108fd7d9d0c0"
+name = "Siddament ABS"
+property = "dry_temperature"
+value = 50
+why = "Siddament prints one block of settings on its sheets for PLA, PETG, ABS and ASA alike, and this part of it does not suit ABS."
+
+[[left_out]]
+filament = "721c5e81-3ce1-515f-b238-4dabc18e7e8d"
+name = "Siddament ASA"
+property = "min_fan_speed"
+value = 50
+why = "Siddament prints one block of settings on its sheets for PLA, PETG, ABS and ASA alike, and this part of it does not suit ASA."
+
+[[left_out]]
+filament = "721c5e81-3ce1-515f-b238-4dabc18e7e8d"
+name = "Siddament ASA"
+property = "max_fan_speed"
+value = 100
+why = "Siddament prints one block of settings on its sheets for PLA, PETG, ABS and ASA alike, and this part of it does not suit ASA."
+
+[[left_out]]
+filament = "721c5e81-3ce1-515f-b238-4dabc18e7e8d"
+name = "Siddament ASA"
+property = "dry_temperature"
+value = 50
+why = "Siddament prints one block of settings on its sheets for PLA, PETG, ABS and ASA alike, and this part of it does not suit ASA."
+
+[[left_out]]
+filament = "cbb85e23-08ae-509e-b66d-e56b8f8d0929"
+name = "Siddament PLA CF"
+property = "min_nozzle_diameter"
+value = 0.2
+why = "Siddament prints one block of settings on its sheets for PLA, PETG, ABS and ASA alike, and this part of it does not suit a filament with carbon fiber."
+
+[[left_out]]
+filament = "c21a8eef-18fd-57db-84f8-599f6a876e38"
+name = "Siddament Wood PLA"
+property = "min_nozzle_diameter"
+value = 0.2
+why = "Siddament prints one block of settings on its sheets for PLA, PETG, ABS and ASA alike, and this part of it does not suit a filament with wood."
+
+[[left_out]]
+filament = "33fd202e-1bf8-56c0-8547-bd0cf09bc6b3"
+name = "FormFutura STYX PA6"
+property = "elongation_at_break"
+value = 1.9
+why = "Far too low for a nylon without fibers, whose unnotched pieces did not break in the sheet's own impact test."
