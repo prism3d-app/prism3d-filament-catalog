@@ -6,7 +6,7 @@ meets waits for a person. They ask too often rather than too seldom.
 """
 
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 #: A mark that sends the reader to a footnote, which may say how the pieces were made or annealed.
@@ -39,6 +39,8 @@ _orientation = re.compile(r"orientation|print(?:ing)? direction|build direction"
 _all_flat = re.compile(r"\bSpecimen Orientation:\s*X-?Y\b", re.IGNORECASE)
 #: The units of a result that is a temperature: a softening or a heat deflection.
 _DEGREES = ("°C", "°F")
+#: A heat deflection temperature at each of its two loads.
+_LOADS = {"heat_deflection_045", "heat_deflection_18"}
 _edge = re.compile(r"\bX\s*[-‐–]?\s*Z\b|\bon[- ]edge\b", re.IGNORECASE)
 
 _moulded = re.compile(r"\bmou?lded\b|\binjection\b", re.IGNORECASE)
@@ -104,6 +106,17 @@ def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
     if entry["unit"] in _DEGREES and not _plain(entry, re.sub(r"[@(]?\s*\d+[.,]\d+\s*MPa\)?", " ", quote)):
         return "its row has another number"
     return None
+
+
+def swapped_loads(entries: Sequence[Mapping[str, Any]]) -> list[int]:
+    """Which entries say the plastic bends at a lower temperature under the lighter load, 0.45 MPa, than under
+    1.8 MPa: one of the two is not what it says, as Polymaker's PolySupport for PA12's 43 and 53 °C are not."""
+    pairs: dict[tuple[str, ...], dict[str, int]] = {}
+    for at, each in enumerate(entries):
+        pieces = tuple(str(each.get(name)) for name in ("direction", "condition", "specimen", "unit"))
+        pairs.setdefault(pieces, {}).setdefault(each["property"], at)
+    both = [(of["heat_deflection_045"], of["heat_deflection_18"]) for of in pairs.values() if of.keys() >= _LOADS]
+    return [at for pair in both if entries[pair[0]]["value"] < entries[pair[1]]["value"] for at in pair]
 
 
 def _unsaid(entry: Mapping[str, Any], quote: str) -> str | None:
