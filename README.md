@@ -207,8 +207,9 @@ at those sent before, so a value goes once a rule or a link makes it clear. Thos
 `UPSTREAM_TOKEN`: a classic token of the operator's with only the `public_repo` scope, since GitHub's narrower tokens
 cannot open a pull request on a repository their owner is no member of. Started by hand, it opens nothing unless
 `dry-run` is turned off, and then one pull request unless `most` says more, or none if it is 0. The scheduled run
-sends as many as the repository variable `UPSTREAM_SCHEDULED` says, and only rewrites the issue without it. A week has
-at most ten (`WEEKLY` in the workflow), runs started by hand and pull requests still open included.
+sends as many as the repository variable `UPSTREAM_SCHEDULED` says, and only rewrites the issue without it. It sends
+no more once ten were sent in the week or are still open (`WEEKLY` in the workflow), those of runs started by hand
+included. A run started by hand has no such limit.
 
 ### Filament types
 

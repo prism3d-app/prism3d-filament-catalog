@@ -15,7 +15,7 @@ on:
         type: boolean
         default: true
       most:
-        description: The most pull requests to send, within the week's limit; 0 only rewrites the issue
+        description: The most pull requests to send; 0 only rewrites the issue
         type: number
         default: 1
 concurrency: upstream
@@ -25,8 +25,8 @@ env:
   UPSTREAM: SimplyPrint/open-filament-database
   # Whose account and fork the pull requests are from: the owner of the UPSTREAM_TOKEN secret.
   OPERATOR: coffeehorn
-  # The most pull requests sent in a week, runs started by hand included. Those still open count too, so that
-  # they do not pile up when nobody looks at them.
+  # The most pull requests in a week before a scheduled run sends no more. Those sent by hand or still open count
+  # too, so that they do not pile up when nobody looks at them. A run started by hand sends what it is told to.
   WEEKLY: 10
   # The most this run sends. A scheduled one only rewrites the issue until the repository's variable says how many.
   MOST: ${{ github.event_name == 'schedule' && (vars.UPSTREAM_SCHEDULED || '0') || inputs.most }}
@@ -53,10 +53,13 @@ jobs:
           jq '[.[] | select(.headRefName | startswith("sheet-values/"))]' "$RUNNER_TEMP/pulls.json" > "$RUNNER_TEMP/sent.json"
           # Six days, as a scheduled run can start later one week than the next.
           count=$(jq '[.[] | select(.state == "OPEN" or (.createdAt | fromdate) > now - 6 * 86400)] | length' "$RUNNER_TEMP/sent.json")
-          left=$((WEEKLY > count ? WEEKLY - count : 0))
-          left=$((left > MOST ? MOST : left))
+          left=$MOST
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            room=$((WEEKLY > count ? WEEKLY - count : 0))
+            left=$((left > room ? room : left))
+          fi
           echo "left=$left" >> "$GITHUB_OUTPUT"
-          echo "$count sent in the last week or still open, of $WEEKLY at most. This run sends up to $left." >> "$GITHUB_STEP_SUMMARY"
+          echo "$count sent in the last week or still open; a scheduled run stops at $WEEKLY. This run sends up to $left." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"

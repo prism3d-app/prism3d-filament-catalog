@@ -1,6 +1,7 @@
 """What the weekly upstream workflow sends with nobody reading the sheet, and what it leaves for a person."""
 
 import json
+import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
@@ -541,9 +542,23 @@ def test_a_step_that_can_fail_is_not_piped() -> None:
 
 
 def test_a_run_of_no_most_still_rewrites_the_issue() -> None:
-    """What is sent depends on the week's limit, and what is listed does not."""
+    """What is sent depends on ``most`` and the week's limit, and what is listed does not."""
     text = Path(".github/workflows/upstream.yml").read_text(encoding="utf-8")
     assert "left != '0'" not in text
     listed = text[text.index("\n  list:\n") :]
     assert "needs: prepare" in listed
     assert "UPSTREAM_TOKEN" not in listed
+
+
+@pytest.mark.parametrize(
+    ("event", "most", "count", "left"),
+    [("schedule", 4, 9, 1), ("schedule", 4, 12, 0), ("schedule", 2, 3, 2), ("workflow_dispatch", 4, 12, 4)],
+)
+def test_the_weeks_limit_is_for_scheduled_runs(event: str, most: int, count: int, left: int) -> None:
+    text = Path(".github/workflows/upstream.yml").read_text(encoding="utf-8")
+    lines = text[text.index("          left=$MOST") : text.index('          echo "left=')]
+    env = {"GITHUB_EVENT_NAME": event, "MOST": str(most), "WEEKLY": "10", "count": str(count)}
+    ran = subprocess.run(
+        ["/bin/bash", "-c", f"{lines}\necho $left"], env=env, capture_output=True, text=True, check=True
+    )
+    assert ran.stdout.strip() == str(left)
