@@ -31,10 +31,13 @@ _NOT_RESULTS = (
     r"(?:k?J/m|N/mm|g/cm|kg/cm)\s?\^?[2²3³]",
     r"[@(]?\s*\d+(?:[.,]\d+)?\s*(?:MPa|psi|kgf?|N|mm)\b\)?",
     r"[@(,]\s*[-+]?\d+\s*°\s*[CF]\)?",
+    r"\d+\s*℃\s*/\s*h",
     r"\(\s*\d+\s*°\s*\)",
 )
 _not_results = re.compile("|".join(_NOT_RESULTS), re.IGNORECASE)
-_condition = re.compile(r"\d\s*°|mm/min|mm/s", re.IGNORECASE)
+#: The room's temperature, a condition in the row of a result that is none: "ISO 180 23℃ KJ/m2 10±3".
+_room = re.compile(r"(?<![\d.,-])2[0-5]\s*(?:°\s*C|℃)")
+_condition = re.compile(r"\d\s*(?:°|℃)|mm/min|mm/s", re.IGNORECASE)
 #: A sheet saying how its pieces lay as they were printed.
 _orientation = re.compile(r"orientation|print(?:ing)? direction|build direction", re.IGNORECASE)
 #: One that says it for all of them, as 3DXTech's "Specimen Orientation: XY Flat".
@@ -150,7 +153,7 @@ def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
         return "the sheet says how its pieces lay, and the value has no direction"
     if _edge.search(quote):
         return "its direction may be on edge (XZ) or upright (Z)"
-    if entry["unit"] not in _DEGREES and not _plain(entry, quote):
+    if entry["unit"] not in _DEGREES and not _plain(entry, _room.sub(" ", quote)):
         return "its row has another number"
     if entry["unit"] in _DEGREES and not _plain(entry, re.sub(r"[@(]?\s*\d+[.,]\d+\s*MPa\)?", " ", quote)):
         return "its row has another number"
@@ -218,9 +221,15 @@ def _plain(entry: Mapping[str, Any], quote: str) -> bool:
     return not _number.search(_not_results.sub(" ", rest))
 
 
+#: How a sheet's test pieces were printed, as SUNLU's "Test specimens were printed at a printing speed of 50-200
+#: mm/s": no setting it recommends.
+_pieces = re.compile(r"\bspecimens?\b[^.\n]{0,40}\bprinted\b(?:[^.]|\.(?=\d))*", re.IGNORECASE)
+
+
 def words_of(name: str, values: list[float], text: str) -> str | None:
     """Where the sheet gives a setting its ``values``: from its label to the last of them, when no other
     number and no other setting's label is between; ``None`` when it is nowhere so plain."""
+    text = _pieces.sub(". ", text)
     others = [words for each, words in WORDS.items() if each != name]
     for label in re.finditer(WORDS[name], text, re.IGNORECASE):
         after = text[label.end() : label.end() + MOST_APART]

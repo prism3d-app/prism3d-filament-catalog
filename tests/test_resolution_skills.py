@@ -106,6 +106,21 @@ def test_a_row_over_two_lines_is_quoted_whole_and_no_further() -> None:
     assert (entry["source_quote"], entry["standard"]) == ("Vicat softening ISO 306 57 °C", "ISO 306")
 
 
+@pytest.mark.parametrize(
+    ("given", "standard"),
+    [
+        ("ISO 527/2 50 mm/min", "ISO 527/2"),
+        ("ISO 180 23°C", "ISO 180"),
+        ("ISO 306 5kg, 50°C/h", "ISO 306"),
+        ("ISO 75 1.8MPa", "ISO 75"),
+        ("ISO 180 -20°C", "ISO 180 -20°C"),
+        ("GB/T 1040.1-2006", "GB/T 1040.1-2006"),
+    ],
+)
+def test_a_test_condition_is_no_part_of_a_standards_name(given: str, standard: str) -> None:
+    assert entries.standard_of(given) == standard
+
+
 def test_the_standard_for_a_pieces_shape_is_not_the_tests() -> None:
     quote = "Flexural strength dry ISO 178 MPTS ISO 3167 A MPa 145"
     row = result("flexural_strength", 145, "MPa", quote, standard="ISO 178, ISO 3167", conditioning="dry")
