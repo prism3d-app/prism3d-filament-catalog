@@ -14,8 +14,14 @@ SCRIPTS = "contribute-upstream/scripts"
 clear = script(f"{SCRIPTS}/clear.py")
 
 
+#: The standard an entry has when a test gives none, by what its property's name starts with.
+STANDARDS = {"flexural": "ISO 178", "impact": "ISO 180", "heat": "ISO 75", "vicat": "ISO 306"}
+
+
 def entry(quote: str, value: float, unit: str = "MPa", **more: Any) -> dict[str, Any]:
-    given = {"property": "tensile_strength", "direction": "XY", "value": value, "unit": unit, "standard": "ISO 527"}
+    name = more.get("property", "tensile_strength")
+    standard = STANDARDS.get(name.split("_")[0], "ISO 527")
+    given = {"property": name, "direction": "XY", "value": value, "unit": unit, "standard": standard}
     return {**given, "source_quote": quote, **more}
 
 
@@ -50,6 +56,22 @@ def test_a_row_with_no_number_but_its_own_is_clear(sent: dict[str, Any]) -> None
 
 
 @pytest.mark.parametrize(
+    ("name", "standard"),
+    [
+        ("tensile_strength", "iso 527-2, gb/t 1040"),
+        ("elongation_at_break", "D 638"),
+        ("flexural_modulus", "ISO178"),
+        ("impact_strength", "ASTM D6110"),
+        ("vicat_softening", "ASTM D1525 (ISO 306 GB/T 1633)"),
+        ("flexural_strength", "ISO 14125"),
+        ("melt_flow_rate", "ISO 1133"),
+    ],
+)
+def test_a_standard_of_its_own_test_or_one_not_known_holds_nothing(name: str, standard: str) -> None:
+    assert clear.unclear_entry(entry("Result 40", 40, property=name, standard=standard), "") is None
+
+
+@pytest.mark.parametrize(
     ("held", "text", "why"),
     [
         (entry("Heat Distortion ISO 75 °C 100*", 100, "°C"), "* after 2 h", "its row has a footnote"),
@@ -57,13 +79,22 @@ def test_a_row_with_no_number_but_its_own_is_clear(sent: dict[str, Any]) -> None
         (entry("Tensile Strength, psi (MPa) 5,802 (40) 4,641 (32)", 40), "", "its row has another number"),
         (entry("Elongation at break 14 74 % ISO 527", 14, "%"), "", "its row has another number"),
         (entry("Charpy 8.5 kJ/m2", 8.5, "kJ/m2", property="impact_strength", standard=None), "", "Izod or Charpy"),
-        (entry("Izod 16 J/m ASTM D256 23 °C", 16, "J/m", standard="ASTM D256 23 °C"), "", "a test condition"),
+        (
+            entry("Izod 16 J/m ASTM D256 23 °C", 16, "J/m", property="impact_strength", standard="ASTM D256 23 °C"),
+            "",
+            "a test condition",
+        ),
         (entry("Tensile strength X-Z 40 MPa", 40), "", "on edge (XZ) or upright (Z)"),
         (entry("Tensile strength 40 MPa", 40, direction="unknown"), "Print direction: flat", "how its pieces lay"),
         (entry("HDT A ISO 75 molded sample °C 90", 90, "°C"), "", "the pieces were moulded"),
         (entry("Tensile strength (dry) 55 MPa ISO 527", 55), "", "dry or conditioned"),
         (entry("Tensile Strength 42 MPa", 42), "Mechanical properties (unfoamed)", "before it foams"),
         (_notched(140), "", "is it in J/m?"),
+        (
+            entry("Bending Strength (MPa) 68 ISO 179", 68, property="flexural_strength", standard="ISO 179"),
+            "",
+            "another kind of test's",
+        ),
         (_modulus(16596), "", "a modulus above 15000 MPa"),
         (_modulus(16.6, "GPa"), "", "a modulus above 15000 MPa"),
     ],

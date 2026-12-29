@@ -58,6 +58,28 @@ MOST_MODULUS = 15_000
 #: What a unit of stiffness is in MPa.
 _IN_MPA = {"MPa": 1.0, "GPa": 1000.0, "psi": 0.00689476, "ksi": 6.89476}
 
+#: The numbers of each kind of test's standards: ISO's, ASTM's and GB/T's.
+_TESTS = {
+    "pull": r"527|37|1798|D\s?638|D\s?882|D\s?412|1040",
+    "bend": r"178|D\s?790|9341",
+    "impact": r"179|180|D\s?256|D\s?6110|D\s?4812|1043|1843",
+    "deflection": r"75|D\s?648|1634",
+    "softening": r"306|D\s?1525|1633",
+}
+_tests = {
+    kind: re.compile(rf"(?:\bISO\s*|\bGB\s*/?\s*T\s*|\bASTM\s*|\b(?=D))(?:{numbers})(?!\d)", re.IGNORECASE)
+    for kind, numbers in _TESTS.items()
+}
+#: The kind of test each property is measured in, by what its name starts with.
+_TESTED_IN = {
+    "tensile_": "pull",
+    "elongation_": "pull",
+    "flexural_": "bend",
+    "impact_": "impact",
+    "heat_deflection_": "deflection",
+    "vicat_": "softening",
+}
+
 #: What a sheet calls each setting. One of another's words between a label and its number means the
 #: number may be the other's.
 WORDS = {
@@ -119,6 +141,8 @@ def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
         return why
     if entry["property"].startswith("impact_strength") and not standard:
         return "the sheet names no standard, so Izod or Charpy is not said"
+    if _another_test(entry["property"], standard):
+        return "its standard is another kind of test's"
     if _condition.search(standard):
         return "a test condition is part of the standard's name"
     # A temperature goes without one, as the database has nearly all of its own: sheets rarely give it.
@@ -131,6 +155,14 @@ def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
     if entry["unit"] in _DEGREES and not _plain(entry, re.sub(r"[@(]?\s*\d+[.,]\d+\s*MPa\)?", " ", quote)):
         return "its row has another number"
     return _too_much(entry)
+
+
+def _another_test(name: str, standard: str) -> bool:
+    """Whether the standard is only of other kinds of tests than the property's, as Siraya Tech's Fibreheart ABS HT
+    HF gives its bending strength by ISO 179, an impact test. One not known here is no reason to hold."""
+    own = next((kind for start, kind in _TESTED_IN.items() if name.startswith(start)), None)
+    named = {kind for kind, pattern in _tests.items() if pattern.search(standard)}
+    return own is not None and bool(named) and own not in named
 
 
 def _too_much(entry: Mapping[str, Any]) -> str | None:
