@@ -206,7 +206,9 @@ The weekly [upstream workflow](.github/workflows/upstream.yml) sends the clear v
 results the database has none of, one pull request a maker, from the operator's account. A value counts as clear by
 the rules of [clear.py](.agents/skills/contribute-upstream/scripts/clear.py), which were tried on the results a person
 had checked before. The others are in one issue here, which each run rewrites: it looks at every filament again, also
-at those sent before, so a value goes once a rule or a link makes it clear. Those the operator decided against are in
+at those sent before, so a value goes once a rule or a link makes it clear. A sheet from `targets/` that the
+database does not link has its link sent with its values. Amolen's and ELEGOO's values are from their stores' product
+pages, which they cite and do not link as sheets. Those the operator decided against are in
 [left-out.toml](left-out.toml). The workflow needs an environment named `upstream`, limited to `main`, with the secret
 `UPSTREAM_TOKEN`: a classic token of the operator's with only the `public_repo` scope, since GitHub's narrower tokens
 cannot open a pull request on a repository their owner is no member of. Started by hand, it opens nothing unless

@@ -14,6 +14,7 @@ from tests.test_resolution_skills import script
 
 SCRIPTS = "contribute-upstream/scripts"
 clear = script(f"{SCRIPTS}/clear.py")
+sources = script(f"{SCRIPTS}/sources.py")
 
 
 #: The standard an entry has when a test gives none, by what its property's name starts with.
@@ -489,7 +490,8 @@ def template(propose: ModuleType, version: str = "1.0") -> str:
 
 
 def done(**more: Any) -> dict[str, Any]:
-    return {"name": "PLA", "sheet": "https://a.test/pla.pdf", "added": {}, "entries": [], "held": [], **more}
+    sheet = {"sheet": "https://a.test/pla.pdf", "source": None}
+    return {"name": "PLA", **sheet, "added": {}, "entries": [], "held": [], **more}
 
 
 def test_fills_in_the_databases_template(propose: ModuleType) -> None:
@@ -499,6 +501,62 @@ def test_fills_in_the_databases_template(propose: ModuleType) -> None:
     assert "Acme's own technical data sheets" in text
     assert '- PLA, `density`: "Density 1.24"' in text
     assert "- [x] I agree to the [contribution terms]" in text
+
+
+LINKS = "already links as `data_sheet_url`"
+ADDS = "the sheet's link is added"
+PAGES = "is not added as `data_sheet_url`"
+
+
+@pytest.mark.parametrize(
+    ("read_from", "title", "says"),
+    [
+        ([None], "data sheets", {LINKS}),
+        (["found"], "data sheets", {ADDS}),
+        ([None, "found"], "data sheets", {LINKS, ADDS}),
+        (["store"], "product pages", {PAGES}),
+        ([None, "store"], "data sheets", {LINKS, PAGES}),
+    ],
+)
+def test_says_where_the_values_are_from(
+    propose: ModuleType, read_from: list[str | None], title: str, says: set[str]
+) -> None:
+    given = [done(source=each, added={"density": 1.24}) for each in read_from]
+    # One with nothing to send says nothing of the pull request.
+    given += [done(source=each) for each in (None, "found", "store")]
+    assert propose.title("Acme", given) == f"Add Acme values from its {title}"
+    text = propose.body(template(propose), "Acme", given)
+    assert {each for each in (LINKS, ADDS, PAGES) if each in text} == says
+    assert ("Acme's own product pages." in text) == (read_from == ["store"])
+    pull = {"title": propose.title("Acme", given), "state": "OPEN", "files": [{"path": "a.json"}]}
+    assert propose.under_way([pull]) == {"a.json"}
+
+
+@pytest.mark.parametrize(
+    ("brand", "url", "linked", "source"),
+    [
+        ("Acme", "https://a.test/pla.pdf", None, "found"),
+        ("Acme", "https://a.test/pla.pdf", "", "found"),
+        ("Acme", "https://a.test/pla.pdf", "https://a.test/pla.pdf", None),
+        ("Acme", "https://a.test/other.pdf", None, None),
+        ("ELEGOO", "https://eu.elegoo.com/products/pla", None, "store"),
+        ("ELEGOO", "https://eu.elegoo.com/products/pla", "https://eu.elegoo.com/products/pla", None),
+        ("ELEGOO", "https://notelegoo.com/products/pla", None, None),
+        # A page of a store we list as its sheet is still no sheet to link.
+        ("Amolen", "https://amolen.com/products/pla", None, "store"),
+        ("Amolen", "https://a.test/pla.pdf", None, None),
+    ],
+)
+def test_a_sheet_we_found_is_told_from_a_stores_page(
+    brand: str, url: str, linked: str | None, source: str | None
+) -> None:
+    record = {"filament": "a", "brand": brand, "sheet": {"url": url}}
+    assert sources.source_of(record, linked, {"a": "https://a.test/pla.pdf"}) == source
+
+
+def test_reads_the_sheets_we_found() -> None:
+    found = sources.found_sheets()
+    assert found["aa3b9040-4cb0-57b1-a4a6-71608e09972d"].endswith("/Bambu_PLA_Silk_Technical_Data_Sheet.pdf")
 
 
 def test_accepts_only_the_terms_the_operator_accepted(propose: ModuleType) -> None:
