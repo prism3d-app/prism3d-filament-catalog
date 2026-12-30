@@ -440,6 +440,8 @@ def _ends(field: str, settings: Mapping[str, float]) -> dict[str, float]:
 
 def settings_words(settings: Mapping[str, float], text: str) -> tuple[dict[str, str], dict[str, str]]:
     """For each setting, the sheet's words that give it, and for each other why a person should look."""
+    # Siraya Tech writes a range with a minus sign, "0.4mm−0.8mm".
+    text = text.replace("−", "-")
     clear: dict[str, str] = {}
     unclear: dict[str, str] = {}
     for name in settings:

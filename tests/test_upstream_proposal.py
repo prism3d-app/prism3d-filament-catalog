@@ -692,3 +692,9 @@ def test_the_weeks_limit_is_for_scheduled_runs(event: str, most: int, count: int
 def test_a_range_of_drying_times_is_held(text: str, said: bool) -> None:
     given = {"dry_temperature": 50, "dry_time": 8}
     assert (set(clear.settings_words(given, text)[0]) == set(given)) is said
+
+
+def test_a_range_with_a_minus_sign_is_read() -> None:
+    said = "Recommended Nozzle Diameter 0.4mm−0.8mm 0.4mm standard nozzle works well."
+    clear_of, unclear = clear.settings_words({"min_nozzle_diameter": 0.4}, said)
+    assert (list(clear_of), unclear) == (["min_nozzle_diameter"], {})

@@ -32,7 +32,7 @@ from clear import (  # type: ignore[import-not-found]
     unclear_entry,
 )
 from entries import Sheet, entries_of, lacking, settings_of  # type: ignore[import-not-found]
-from ofd.enrich.verify import Fetcher, normalize, pdf_text  # type: ignore[import-not-found]
+from ofd.enrich.verify import Fetcher, html_text, normalize, pdf_text  # type: ignore[import-not-found]
 from ofd.review.sustainability import verify_sourced  # type: ignore[import-not-found]
 
 SNAPSHOT = "https://api.openfilamentdatabase.org/json/all.json.gz"
@@ -76,8 +76,9 @@ class Database:
         page = self.fetcher.get(url)  # says what went wrong, and raises nothing
         if not page.ok:
             raise Unread(f"{url}: {page.error}")
-        data = self.fetcher.download(url).data
-        text = pdf_text(data) if data[:4] == b"%PDF" else page.text
+        got = self.fetcher.download(url)
+        # Not the text of ``page``, which is in lower case and has "°c" for "℃": a quote is as the sheet prints it.
+        text = pdf_text(got.data) if got.data[:4] == b"%PDF" else " ".join(html_text(got.text()).split())
         return Sheet(url, record["sheet"]["retrieved"], text, normalize)
 
     def wrong(self, entry: dict[str, Any]) -> list[str]:

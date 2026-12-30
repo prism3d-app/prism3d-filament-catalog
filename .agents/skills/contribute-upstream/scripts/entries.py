@@ -84,6 +84,14 @@ class Sheet:
         """``words`` as the text writes them, or ``None`` when it does not have them."""
         return next((_line(self.text[start:end]) for start, end in self.find(words)), None)
 
+    def standard(self, name: str) -> str | None:
+        """A standard's ``name`` as the text writes it, or ``None`` when it does not have it: spaced as ours where
+        it is anywhere, and ours where a slip splits its letters each time, as Siraya Tech's "A STM D638" does."""
+        written = [_line(self.text[start:end]) for start, end in self.find(name)]
+        if not written or name in written:
+            return name if written else None
+        return next((each for each in written if _body.match(each)), name)
+
 
 #: Why a result is left out whose row the database's review would not find.
 NO_QUOTE = "no quote of its row passes the database's check: add it by hand with one that does, or not at all"
@@ -149,7 +157,10 @@ def _rows(sheet: Sheet, quote: str) -> Iterator[str]:
     cells = quote.split("|")
     if (row := sheet.printed("".join(cells))) is not None:
         yield row
-    row, last = (next(sheet.find(words), None) for words in ("".join(cells[:-1]), cells[-1]))
+    row = next(sheet.find("".join(cells[:-1])), None)
+    lasts = list(sheet.find(cells[-1]))
+    # The row's own, which comes after it, rather than another row's before it.
+    last = next((each for each in lasts if row is not None and each[0] >= row[1]), lasts[0] if lasts else None)
     if row is not None and last is not None:
         yield " … ".join(_line(sheet.text[start:end]) for start, end in sorted((row, last)))
     labels = [start for start, _ in sheet.find(cells[0])]
@@ -170,7 +181,7 @@ def entry_of(result: Mapping[str, Any], sheet: Sheet, check: Check) -> dict[str,
     if (why := _why_not(result, name)) is not None:
         return why
     made = result.get("made")
-    standard = sheet.printed(standard_of(result.get("standard")) or "")
+    standard = sheet.standard(standard_of(result.get("standard")) or "")
     entry = {
         "property": name,
         # A moulded piece has no print direction.
