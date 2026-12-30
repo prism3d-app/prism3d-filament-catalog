@@ -168,3 +168,10 @@ name = "FormFutura STYX PA6"
 property = "elongation_at_break"
 value = 1.9
 why = "Far too low for a nylon without fibers, whose unnotched pieces did not break in the sheet's own impact test."
+
+[[left_out]]
+filament = "6690cccf-370f-56f4-a896-f3afcf0b6911"
+name = "Devil Design Glow PLA"
+property = "elongation_at_break"
+value = 160
+why = "Of a thin film of plain PLA, by ASTM D882, on the card of all its PLA colors: a printed piece breaks at a few percent."

@@ -46,6 +46,8 @@ _after = re.compile(
 )
 #: The standard for a test piece's shape, which LEHVOSS's sheets give beside the test's own: "ISO 527 MPTS ISO 3167 A".
 _shape = re.compile(r"[\s,]*\bISO 3167(?:\s+A)?\b")
+#: A test's speed, a number of its row that is no result: "Tensile strength (23°C, 50mm/min)".
+_speed = re.compile(r"(\d+(?:[.,]\d+)?)\s*mm\s*/\s*min", re.IGNORECASE)
 #: How many lines of the sheet a row may be spread over.
 MOST_LINES = 3
 #: How much longer than our quote the sheet's row may be: longer, it holds other rows too.
@@ -131,6 +133,13 @@ def as_written(result: Mapping[str, Any]) -> dict[str, Any]:
     return written
 
 
+def _only_a_speed(value: float, quote: str) -> bool:
+    """Whether ``quote`` has ``value`` as its test's speed alone, which the database's check takes for the result."""
+    speeds, others = _speed.findall(quote), re.findall(r"\d+(?:[.,]\d+)?", _speed.sub(" ", quote))
+    in_speeds, in_others = (value in {float(each.replace(",", ".")) for each in found} for found in (speeds, others))
+    return in_speeds and not in_others
+
+
 def _why_not(result: Mapping[str, Any], name: str) -> str | None:
     """Why a result is none the database takes, or ``None``."""
     if name not in UNITS:
@@ -200,7 +209,7 @@ def entry_of(result: Mapping[str, Any], sheet: Sheet, check: Check) -> dict[str,
     entry = {key: value for key, value in entry.items() if value is not None}
     for quote in quotes(sheet, result["source_quote"]):
         entry["source_quote"] = quote
-        if not check(entry):
+        if not _only_a_speed(entry["value"], quote) and not check(entry):
             return entry
     return NO_QUOTE
 

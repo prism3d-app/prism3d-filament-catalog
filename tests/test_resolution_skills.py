@@ -118,6 +118,22 @@ def test_a_standard_is_spelled_as_the_sheet_does_but_for_a_split_word() -> None:
     assert spelled("73 MPa ISO 527") is None
 
 
+def test_a_tests_speed_is_not_quoted_as_its_result() -> None:
+    label = "Tensile strength (23°C, 50mm/min)"
+    row = result("tensile_strength", 50, "MPa", f"{label} | 50 | MPa | ISO 527")
+
+    def sent_of(text: str) -> dict[str, Any] | str:
+        sheet = entries.Sheet("https://a.test/a", "2026-12-24", text, str.lower)
+        found: dict[str, Any] | str = entries.entry_of(row, sheet, lambda _: [])
+        return found
+
+    whole = sent_of(f"{label} 50 MPa ISO 527")
+    assert isinstance(whole, dict)
+    assert whole["source_quote"] == f"{label} 50 MPa ISO 527"
+    # Its values are in a column of their own, too far from the label.
+    assert sent_of(f"ISO 527\n{label}\n" + "Another row of the sheet\n" * 5) == entries.NO_QUOTE
+
+
 def test_a_row_apart_from_its_last_cell_is_quoted_with_the_one_after_it() -> None:
     text = "Stress X-Y 74 MPa 73 MPa A STM D638 Modulus X-Y 5950 MPa 6700 MPa ASTM D638"
     sheet = entries.Sheet("https://a.test/a", "2026-12-24", text, str.lower)

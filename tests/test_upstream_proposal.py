@@ -698,3 +698,11 @@ def test_a_range_with_a_minus_sign_is_read() -> None:
     said = "Recommended Nozzle Diameter 0.4mm−0.8mm 0.4mm standard nozzle works well."
     clear_of, unclear = clear.settings_words({"min_nozzle_diameter": 0.4}, said)
     assert (list(clear_of), unclear) == (["min_nozzle_diameter"], {})
+
+
+def test_a_sheets_dry_results_are_not_sent_without_saying_so() -> None:
+    text = "Mechanical Properties (dry) Tensile strength (23°C, 50mm/min) 50 MPa ISO 527-1/-2"
+    sent = entry("Tensile strength (23°C, 50mm/min) 50 MPa ISO 527-1/-2", 50)
+    assert "dry or conditioned" in clear.unclear_entry(sent, text)
+    assert clear.unclear_entry({**sent, "condition": "dry"}, text) is None
+    assert clear.unclear_entry(sent, text.replace(" (dry)", "")) is None
