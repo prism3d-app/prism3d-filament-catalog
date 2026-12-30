@@ -5,6 +5,7 @@ caught when they read the sheets of what was sent until December 2026 is a rule 
 meets waits for a person. They ask too often rather than too seldom.
 """
 
+import itertools
 import re
 from collections.abc import Mapping, Sequence
 from pathlib import PurePosixPath
@@ -454,29 +455,34 @@ def least_nozzle(value: float, text: str) -> str | None:
     return found[0][0].strip() if found and set(least) == {value} else None
 
 
+def _kind(line: str) -> re.Pattern[str] | None:
+    """What the value of the row with this label has, when the line is one of the labels and nothing more."""
+    return next((kind for label, kind in _ROWS if label.match(line)), None)
+
+
+def _blocks(lines: list[str]) -> tuple[list[str], list[str]]:
+    """The labels of a table of print settings that stand in one block, and the lines after them."""
+    start = next((at for at, line in enumerate(lines) if _first_row.match(line) and _kind(line)), len(lines))
+    labels = list(itertools.takewhile(_kind, lines[start:]))
+    return labels, lines[start + len(labels) :]
+
+
+def _fits(label: str, value: str) -> bool:
+    kind = _kind(label)
+    return kind is not None and kind.search(value) is not None
+
+
 def rejoined(text: str) -> str:
     """The text with the rows of a table whose labels it gives in one block and whose values in another, as it
     gives those of Spectrum's print settings. A value stands beside its label in the table, so the first is the
     first's. When one is not of its label's kind, a line is missing and no row is added."""
-    lines = [each for line in text.splitlines() if (each := " ".join(line.split()))]
-    kinds = [next((kind for label, kind in _ROWS if label.match(line)), None) for line in lines]
-    start = next((at for at, line in enumerate(lines) if kinds[at] and _first_row.match(line)), None)
-    if start is None:
-        return text
-    size = next((at for at, kind in enumerate(kinds[start:]) if kind is None), 0)
-    labels, rest = lines[start : start + size], lines[start + size :]
+    labels, rest = _blocks([each for line in text.splitlines() if (each := " ".join(line.split()))])
     notes = {each[1]: each[2] for line in rest if (each := _note.match(line))}
-    values = [line for line in rest if not line.startswith("*")][:size]
-    # A row that has its value already is no label alone.
-    if len(values) < size or not all(
-        kind and kind.search(value) for kind, value in zip(kinds[start:], values, strict=False)
-    ):
+    rows = list(zip(labels, (line for line in rest if not line.startswith("*")), strict=False))
+    if len(rows) < len(labels) or not all(_fits(*row) for row in rows):
         return text
-    rows = [
-        f"{label} {_marks.sub(lambda mark: ' ' + notes.get(mark[0], ''), value)}"
-        for label, value in zip(labels, values, strict=True)
-    ]
-    return "\n".join([text, *rows])
+    told = [f"{label} {_marks.sub(lambda mark: ' ' + notes.get(mark[0], ''), value)}" for label, value in rows]
+    return "\n".join([text, *told])
 
 
 def _ends(field: str, settings: Mapping[str, float]) -> dict[str, float]:
@@ -520,12 +526,16 @@ def settings_words(settings: Mapping[str, float], text: str) -> tuple[dict[str, 
 
 def above_most(settings: Mapping[str, float], has: Mapping[str, Any]) -> dict[str, str]:
     """Each setting above the most the database has for it, as a drying temperature above its
-    ``max_dry_temperature``, which its validation refuses: one of the two is wrong."""
-    return {
+    ``max_dry_temperature``, which its validation refuses: one of the two is wrong. The time to dry it for goes
+    with its temperature, so it is not sent without."""
+    above = {
         name: f"the database's `max_{name}` is {most}, which is less"
         for name, value in settings.items()
         if (most := has.get(f"max_{name}")) is not None and value > most
     }
+    if "dry_temperature" in above and "dry_time" in settings:
+        above.setdefault("dry_time", "it is the time for a `dry_temperature` that is not sent")
+    return above
 
 
 def below_least(settings: Mapping[str, float], has: Mapping[str, Any]) -> dict[str, str]:

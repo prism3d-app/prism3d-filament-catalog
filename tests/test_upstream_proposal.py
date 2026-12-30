@@ -274,7 +274,10 @@ def test_a_setting_whose_words_could_be_anothers_is_held(text: str) -> None:
 
 def test_a_setting_above_the_databases_most_for_it_is_held() -> None:
     has = {"max_dry_temperature": 45, "max_dry_time": 8}
-    assert list(clear.above_most({"dry_temperature": 50, "dry_time": 8, "density": 1.24}, has)) == ["dry_temperature"]
+    above = clear.above_most({"dry_temperature": 50, "dry_time": 8, "density": 1.24}, has)
+    # Its time is for that temperature, so neither goes alone.
+    assert list(above) == ["dry_temperature", "dry_time"]
+    assert clear.above_most({"dry_temperature": 45, "dry_time": 8}, has) == {}
 
 
 HOW = "*All the specimens were annealed and\ndried at 55 ° C for 8 {} before testing. Prints may be annealed."
