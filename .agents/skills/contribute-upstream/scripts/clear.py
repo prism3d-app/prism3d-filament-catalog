@@ -79,6 +79,12 @@ _whole_and_notched = re.compile(
     r"(?P<notched>\d+(?:\.\d+)?\s*±\s*\d+(?:\.\d+)?\s*(?:kJ/\s?m²)?)\s*[(（]notched[)）]",
     re.IGNORECASE,
 )
+#: Siddament's table with a column for the pieces printed flat and one for those tested across their layers:
+#: "P R O P E R T Y X Y Z U N I T M E T H O D Tensile strength 45.5 ± 2 21 ± 2 MPa GB/T 1040". A dash is no result.
+_flat_and_upright = re.compile(r"\bX\s?Y\s+Z\s+U\s?N\s?I\s?T\b", re.IGNORECASE)
+_two_results = re.compile(
+    r"(?P<XY>\d+(?:\.\d+)?\s*±\s*\d+(?:\.\d+)?)\s+(?P<Z>\d+(?:\.\d+)?\s*±\s*\d+(?:\.\d+)?|[-–—])(?=\s)"
+)
 _not_results = re.compile("|".join(_NOT_RESULTS), re.IGNORECASE)
 #: What the text of any sheet has: a temperature or a strength. One that is a picture has none, nor has the shop's
 #: page that comes for some of ROSA3D's.
@@ -285,11 +291,27 @@ def _speaks_of_annealing(text: str) -> bool:
     return _anneal.search(text) is not None
 
 
+def _own_half(entry: Mapping[str, Any]) -> str:
+    """The entry's quote, with only its own result of a row that has two."""
+    quote = str(entry["source_quote"])
+    if entry["property"] in _HALVES:
+        quote = _whole_and_notched.sub(lambda both: both[_HALVES[entry["property"]]], quote)
+    if entry["direction"] in ("XY", "Z") and _flat_and_upright.search(quote):
+        quote = _two_results.sub(lambda both: both[entry["direction"]], quote)
+    return quote
+
+
+def _undirected(entry: Mapping[str, Any], text: str) -> bool:
+    """Whether the sheet says how its printed pieces lay and the entry does not. A moulded piece has no direction,
+    and a temperature goes without one, as the database has nearly all of its own: sheets rarely give it."""
+    if entry["direction"] != "unknown" or entry["unit"] in _DEGREES:
+        return False
+    return (entry.get("specimen") or {}).get("process") != "moulded" and _orientation.search(text) is not None
+
+
 def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
     """Why a person should look at an entry before it is sent, or ``None``. ``text`` is the sheet's."""
-    quote, standard = str(entry["source_quote"]), str(entry.get("standard") or "")
-    if entry["property"] in _HALVES:  # Of a row with both, the half that is this one.
-        quote = _whole_and_notched.sub(lambda both: both[_HALVES[entry["property"]]], quote)
+    quote, standard = _own_half(entry), str(entry.get("standard") or "")
     if _footnote.search(re.sub(r"m\s?[²³]", "", quote)):
         return "its row has a footnote"
     if not (entry.get("specimen") or {}).get("conditioning") and _speaks_of_annealing(text):
@@ -306,8 +328,7 @@ def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
         return "its standard is another kind of test's"
     if _condition.search(standard):
         return CONDITION
-    # A temperature goes without one, as the database has nearly all of its own: sheets rarely give it.
-    if entry["direction"] == "unknown" and entry["unit"] not in _DEGREES and _orientation.search(text):
+    if _undirected(entry, text):
         return NO_DIRECTION
     if _edge.search(quote):
         return "its direction may be on edge (XZ) or upright (Z)"
