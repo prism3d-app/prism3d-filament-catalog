@@ -15,7 +15,7 @@ python=3.14.8
 debian_snapshot=20261228T000000Z
 
 debian_packages="
-    ca-certificates curl unzip xz-utils build-essential pkg-config libbz2-dev libffi-dev liblzma-dev
+    ca-certificates curl python3 unzip xz-utils build-essential pkg-config libbz2-dev libffi-dev liblzma-dev
     libreadline-dev libsqlite3-dev libssl-dev zlib1g-dev
 "
 
@@ -68,14 +68,24 @@ install_python() {
     sudo ln -sf "/opt/python-$python/bin/python${python%.*}" /usr/local/bin/
 }
 
-# A change to this script reinstalls on an existing snapshot.
-stamp=/var/lib/agent-tools/$(sha256sum "$0" | cut -d' ' -f1)
+install_repowise() {
+    # Keep the runner's Python 3.11 wheels separate from the catalog's Python 3.14.
+    venv=$HOME/.local/share/prism3d-filament-catalog-repowise
+    "$tmp/uv" venv --quiet --clear --python /usr/bin/python3 "$venv"
+    "$tmp/uv" pip sync --quiet --python "$venv/bin/python" --require-hashes --only-binary :all: "$lock"
+    sudo ln -sf "$venv/bin/repowise" /usr/local/bin/repowise
+}
+
+# A change to this script or the lock reinstalls on an existing snapshot.
+lock=$(dirname "$0")/repowise-requirements.txt
+stamp=/var/lib/agent-tools/$(cat "$0" "$lock" | sha256sum | cut -d' ' -f1)
 if [ ! -e "$stamp" ]; then
     tmp=$(mktemp -d)
     trap 'sudo rm -rf "$tmp"' EXIT
     install_packages
     install_uv
     install_python
+    install_repowise
     sudo mkdir -p "${stamp%/*}"
     sudo touch "$stamp"
 fi
