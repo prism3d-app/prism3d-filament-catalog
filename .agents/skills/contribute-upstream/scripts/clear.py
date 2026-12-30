@@ -15,11 +15,12 @@ from urllib.parse import urlsplit
 #: A mark that sends the reader to a footnote, which may say how the pieces were made or annealed.
 _footnote = re.compile(r"[*†‡¹²³]")
 _anneal = re.compile(r"anneal|temper(?:ed|n)|getempert|heat[- ]treat", re.IGNORECASE)
-#: What speaks of no annealed piece: a glass print bed, Polymaker's "Annealing setting -", which is none, and Bambu
-#: Lab's advice on annealing a print, whose sheets say so of the pieces where they were annealed. The text of
-#: some of those has spaces and lost letters in its words: "I f annealing treatment is reuired f or the printed parts".
+#: What speaks of no annealed piece: a glass print bed, Amolen's "No annealing was applied", Polymaker's "Annealing
+#: setting -", which is none, and Bambu Lab's advice on annealing a print, whose sheets say so of the pieces where
+#: they were annealed. The text of some of those has spaces and lost letters in its words: "I f annealing treatment
+#: is reuired f or the printed parts".
 _no_anneal = re.compile(
-    r"\btempered glass|\bannealing settings?\s*[:：]?\s*[-–](?!\s*\d)"
+    r"\btempered glass|\bNo annealing was applied\b|\bannealing settings?\s*[:：]?\s*[-–](?!\s*\d)"
     r"|\bIt.?s not recommended to anneal prints of [^.]*\.(?:\s*If you do want to anneal them,[^.]*\.)?"
     r"|\bWhen drying the filament and annealing the prints\b"
     r"|\bI ?f annealing treatment is re\w*ired f ?or the printed parts,.{0,700}?\bor annealing models\b",
@@ -41,6 +42,12 @@ _anneal_advice = re.compile(
 #: A sheet saying how all its pieces were annealed, as Bambu Lab's and Fiberon's do.
 _all_annealed = re.compile(
     r"\bAll (?:the )?specimens were (annealed(?: and dried)?) at (\d+)\s*[°˚]\s*C for (\d+)\s*h(?:ours?)?\b"
+)
+#: Amolen's pages, of all their pieces: "measured using specimens printed in the XY direction at 100% infill, with a
+#: 0.4mm nozzle, dried at 50°C for 6 hours prior to testing. No annealing was applied."
+_dried_only = re.compile(
+    r"\bAll mechanical properties were measured using specimens printed [^°]{0,100}"
+    r"\bdried at (\d+)\s*°\s*C for (\d+) hours prior to testing\. No annealing was applied\b"
 )
 #: A sheet with pieces kept two ways, as Fiberon's "immerged in water at 60°C for 48h prior to testing".
 _soaked = re.compile(r"\bimmer[gs]ed in water\b", re.IGNORECASE)
@@ -250,6 +257,12 @@ def annealed_as(text: str) -> str | None:
     return said.pop() if len(said) == 1 else None
 
 
+def dried_as(text: str) -> str | None:
+    """How the sheet says all its printed pieces were dried, when it says none was annealed."""
+    said = _dried_only.search(" ".join(text.split()))
+    return f"dried at {said[1]} °C for {said[2]} h, {NOT_ANNEALED}" if said else None
+
+
 def _not_annealed(entry: Mapping[str, Any], text: str) -> bool:
     """Whether the entry is the first number of its row, in a table whose first column is of pieces not annealed."""
     value, tables = float(entry["value"]), _first_unannealed.findall(" ".join(text.split()))
@@ -274,10 +287,13 @@ def conditioned(entry: dict[str, Any], text: str) -> dict[str, Any]:
     specimen = entry.get("specimen") or {}
     if _not_annealed(entry, text):
         return {**entry, "specimen": {**specimen, "conditioning": NOT_ANNEALED}}
+    printed = specimen.get("process") == "printed"
+    if printed and (dried := dried_as(text)):
+        return {**entry, "specimen": {**specimen, "conditioning": dried}}
     how = annealed_as(text)
     kept = entry.get("condition") or not _soaked.search(text)
     annealed = not _as_printed.search(text) or "(annealed)" in str(entry["source_quote"])
-    said = how and specimen.get("process") == "printed" and kept and annealed
+    said = how and printed and kept and annealed
     return {**entry, "specimen": {**specimen, "conditioning": how}} if said else entry
 
 

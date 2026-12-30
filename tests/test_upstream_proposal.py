@@ -166,6 +166,25 @@ def test_a_direction_the_sheet_gives_all_its_printed_pieces_is_kept() -> None:
     assert clear.laid(printed, "Specimen Orientation: upright") == printed
 
 
+def test_pieces_a_page_says_were_dried_and_not_annealed_say_so() -> None:
+    dried = (
+        "All mechanical properties were measured using specimens printed in the XY direction at 100% infill, "
+        "with a 0.4mm nozzle, dried at 50°C for 6 hours prior to testing."
+    )
+    page = f"{dried} No annealing was applied."
+    strength = entry("Tensile Strength: 48 MPa", 48, specimen={"process": "printed"})
+    said = clear.conditioned(strength, page)
+    assert said["specimen"] == {"process": "printed", "conditioning": "dried at 50 °C for 6 h, not annealed"}
+    assert clear.unclear_entry(said, page) is None
+    # A temperature is none of the results it speaks of, and no piece of the page was annealed.
+    softening = entry("Vicat Softening Temperature: 62 °C", 62, "°C", property="vicat_softening", direction="unknown")
+    assert clear.conditioned(softening, page) == softening
+    assert clear.unclear_entry(softening, page) is None
+    # A page that says more of annealing is still for a person.
+    assert clear.unclear_entry(softening, f"{page} Annealed parts reach 90 °C.") == clear.ANNEALED
+    assert clear.conditioned(strength, dried) == strength
+
+
 def test_a_moulded_piece_needs_no_print_direction() -> None:
     # Siddament's older sheets, whose results are of moulded pieces, have an annex titled so.
     text = "ANNEX 1 — TEST SPECIMEN GEOMETRY & PRINT DIRECTION"
