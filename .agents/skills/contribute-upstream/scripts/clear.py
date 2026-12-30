@@ -15,11 +15,12 @@ from urllib.parse import urlsplit
 #: A mark that sends the reader to a footnote, which may say how the pieces were made or annealed.
 _footnote = re.compile(r"[*†‡¹²³]")
 _anneal = re.compile(r"anneal|temper(?:ed|n)|getempert|heat[- ]treat", re.IGNORECASE)
-#: What speaks of no annealed piece: a glass print bed, Polymaker's "Annealing setting -", which is none, and Bambu
-#: Lab's advice on annealing a print, whose sheets say so of the pieces where they were annealed. The text of
-#: some of those has spaces and lost letters in its words: "I f annealing treatment is reuired f or the printed parts".
+#: What speaks of no annealed piece: a glass print bed, Amolen's "No annealing was applied", Polymaker's "Annealing
+#: setting -", which is none, and Bambu Lab's advice on annealing a print, whose sheets say so of the pieces where
+#: they were annealed. The text of some of those has spaces and lost letters in its words: "I f annealing treatment
+#: is reuired f or the printed parts".
 _no_anneal = re.compile(
-    r"\btempered glass|\bannealing settings?\s*[:：]?\s*[-–](?!\s*\d)"
+    r"\btempered glass|\bNo annealing was applied\b|\bannealing settings?\s*[:：]?\s*[-–](?!\s*\d)"
     r"|\bIt.?s not recommended to anneal prints of [^.]*\.(?:\s*If you do want to anneal them,[^.]*\.)?"
     r"|\bWhen drying the filament and annealing the prints\b"
     r"|\bI ?f annealing treatment is re\w*ired f ?or the printed parts,.{0,700}?\bor annealing models\b",
@@ -41,6 +42,12 @@ _anneal_advice = re.compile(
 #: A sheet saying how all its pieces were annealed, as Bambu Lab's and Fiberon's do.
 _all_annealed = re.compile(
     r"\bAll (?:the )?specimens were (annealed(?: and dried)?) at (\d+)\s*[°˚]\s*C for (\d+)\s*h(?:ours?)?\b"
+)
+#: Amolen's pages, of all their pieces: "measured using specimens printed in the XY direction at 100% infill, with a
+#: 0.4mm nozzle, dried at 50°C for 6 hours prior to testing. No annealing was applied."
+_dried_only = re.compile(
+    r"\bAll mechanical properties were measured using specimens printed [^°]{0,100}"
+    r"\bdried at (\d+)\s*°\s*C for (\d+) hours prior to testing\. No annealing was applied\b"
 )
 #: A sheet with pieces kept two ways, as Fiberon's "immerged in water at 60°C for 48h prior to testing".
 _soaked = re.compile(r"\bimmer[gs]ed in water\b", re.IGNORECASE)
@@ -78,6 +85,12 @@ _whole_and_notched = re.compile(
     r"(?P<whole>\d+(?:\.\d+)?\s*±\s*\d+(?:\.\d+)?\s*kJ/\s?m²)\s*[;；]?\s*"
     r"(?P<notched>\d+(?:\.\d+)?\s*±\s*\d+(?:\.\d+)?\s*(?:kJ/\s?m²)?)\s*[(（]notched[)）]",
     re.IGNORECASE,
+)
+#: Siddament's table with a column for the pieces printed flat and one for those tested across their layers:
+#: "P R O P E R T Y X Y Z U N I T M E T H O D Tensile strength 45.5 ± 2 21 ± 2 MPa GB/T 1040". A dash is no result.
+_flat_and_upright = re.compile(r"\bX\s?Y\s+Z\s+U\s?N\s?I\s?T\b", re.IGNORECASE)
+_two_results = re.compile(
+    r"(?P<XY>\d+(?:\.\d+)?\s*±\s*\d+(?:\.\d+)?)\s+(?P<Z>\d+(?:\.\d+)?\s*±\s*\d+(?:\.\d+)?|[-–—])(?=\s)"
 )
 _not_results = re.compile("|".join(_NOT_RESULTS), re.IGNORECASE)
 #: What the text of any sheet has: a temperature or a strength. One that is a picture has none, nor has the shop's
@@ -244,6 +257,12 @@ def annealed_as(text: str) -> str | None:
     return said.pop() if len(said) == 1 else None
 
 
+def dried_as(text: str) -> str | None:
+    """How the sheet says all its printed pieces were dried, when it says none was annealed."""
+    said = _dried_only.search(" ".join(text.split()))
+    return f"dried at {said[1]} °C for {said[2]} h, {NOT_ANNEALED}" if said else None
+
+
 def _not_annealed(entry: Mapping[str, Any], text: str) -> bool:
     """Whether the entry is the first number of its row, in a table whose first column is of pieces not annealed."""
     value, tables = float(entry["value"]), _first_unannealed.findall(" ".join(text.split()))
@@ -268,10 +287,13 @@ def conditioned(entry: dict[str, Any], text: str) -> dict[str, Any]:
     specimen = entry.get("specimen") or {}
     if _not_annealed(entry, text):
         return {**entry, "specimen": {**specimen, "conditioning": NOT_ANNEALED}}
+    printed = specimen.get("process") == "printed"
+    if printed and (dried := dried_as(text)):
+        return {**entry, "specimen": {**specimen, "conditioning": dried}}
     how = annealed_as(text)
     kept = entry.get("condition") or not _soaked.search(text)
     annealed = not _as_printed.search(text) or "(annealed)" in str(entry["source_quote"])
-    said = how and specimen.get("process") == "printed" and kept and annealed
+    said = how and printed and kept and annealed
     return {**entry, "specimen": {**specimen, "conditioning": how}} if said else entry
 
 
@@ -285,11 +307,27 @@ def _speaks_of_annealing(text: str) -> bool:
     return _anneal.search(text) is not None
 
 
+def _own_half(entry: Mapping[str, Any]) -> str:
+    """The entry's quote, with only its own result of a row that has two."""
+    quote = str(entry["source_quote"])
+    if entry["property"] in _HALVES:
+        quote = _whole_and_notched.sub(lambda both: both[_HALVES[entry["property"]]], quote)
+    if entry["direction"] in ("XY", "Z") and _flat_and_upright.search(quote):
+        quote = _two_results.sub(lambda both: both[entry["direction"]], quote)
+    return quote
+
+
+def _undirected(entry: Mapping[str, Any], text: str) -> bool:
+    """Whether the sheet says how its printed pieces lay and the entry does not. A moulded piece has no direction,
+    and a temperature goes without one, as the database has nearly all of its own: sheets rarely give it."""
+    if entry["direction"] != "unknown" or entry["unit"] in _DEGREES:
+        return False
+    return (entry.get("specimen") or {}).get("process") != "moulded" and _orientation.search(text) is not None
+
+
 def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
     """Why a person should look at an entry before it is sent, or ``None``. ``text`` is the sheet's."""
-    quote, standard = str(entry["source_quote"]), str(entry.get("standard") or "")
-    if entry["property"] in _HALVES:  # Of a row with both, the half that is this one.
-        quote = _whole_and_notched.sub(lambda both: both[_HALVES[entry["property"]]], quote)
+    quote, standard = _own_half(entry), str(entry.get("standard") or "")
     if _footnote.search(re.sub(r"m\s?[²³]", "", quote)):
         return "its row has a footnote"
     if not (entry.get("specimen") or {}).get("conditioning") and _speaks_of_annealing(text):
@@ -306,8 +344,7 @@ def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
         return "its standard is another kind of test's"
     if _condition.search(standard):
         return CONDITION
-    # A temperature goes without one, as the database has nearly all of its own: sheets rarely give it.
-    if entry["direction"] == "unknown" and entry["unit"] not in _DEGREES and _orientation.search(text):
+    if _undirected(entry, text):
         return NO_DIRECTION
     if _edge.search(quote):
         return "its direction may be on edge (XZ) or upright (Z)"

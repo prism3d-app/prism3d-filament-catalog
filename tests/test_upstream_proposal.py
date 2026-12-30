@@ -166,6 +166,61 @@ def test_a_direction_the_sheet_gives_all_its_printed_pieces_is_kept() -> None:
     assert clear.laid(printed, "Specimen Orientation: upright") == printed
 
 
+def test_pieces_a_page_says_were_dried_and_not_annealed_say_so() -> None:
+    dried = (
+        "All mechanical properties were measured using specimens printed in the XY direction at 100% infill, "
+        "with a 0.4mm nozzle, dried at 50°C for 6 hours prior to testing."
+    )
+    page = f"{dried} No annealing was applied."
+    strength = entry("Tensile Strength: 48 MPa", 48, specimen={"process": "printed"})
+    said = clear.conditioned(strength, page)
+    assert said["specimen"] == {"process": "printed", "conditioning": "dried at 50 °C for 6 h, not annealed"}
+    assert clear.unclear_entry(said, page) is None
+    # A temperature is none of the results it speaks of, and no piece of the page was annealed.
+    softening = entry("Vicat Softening Temperature: 62 °C", 62, "°C", property="vicat_softening", direction="unknown")
+    assert clear.conditioned(softening, page) == softening
+    assert clear.unclear_entry(softening, page) is None
+    # A page that says more of annealing is still for a person.
+    assert clear.unclear_entry(softening, f"{page} Annealed parts reach 90 °C.") == clear.ANNEALED
+    assert clear.conditioned(strength, dried) == strength
+
+
+def test_a_moulded_piece_needs_no_print_direction() -> None:
+    # Siddament's older sheets, whose results are of moulded pieces, have an annex titled so.
+    text = "ANNEX 1 — TEST SPECIMEN GEOMETRY & PRINT DIRECTION"
+    printed = entry("Tensile strength ISO 527 MPa 42", 42, direction="unknown", specimen={"process": "printed"})
+    assert clear.unclear_entry(printed, text) == clear.NO_DIRECTION
+    assert clear.unclear_entry({**printed, "specimen": {"process": "moulded"}}, text) is None
+
+
+SIDDAMENT = "P R O P E R T Y X Y Z U N I T M E T H O D … "
+
+
+@pytest.mark.parametrize(
+    ("row", "value", "plus_minus", "direction"),
+    [
+        ("Tensile strength 45.5 ± 2 21 ± 2 MPa GB/T 1040", 45.5, 2, "XY"),
+        ("Tensile strength 45.5 ± 2 21 ± 2 MPa GB/T 1040", 21, 2, "Z"),
+        ("Flexural strength 73 ± 2 46.5 ± 2 MPa GB/T 9341", 46.5, 2, "Z"),
+        ("Tensile strength 5 ± 3 — MPa GB/T 1040", 5, 3, "XY"),
+    ],
+)
+def test_a_result_in_the_column_of_its_own_direction_is_clear(
+    row: str, value: float, plus_minus: float, direction: str
+) -> None:
+    sent = entry(SIDDAMENT + row, value, direction=direction, plus_minus=plus_minus)
+    assert clear.unclear_entry(sent, "") is None
+    # Without the heading nothing says which of the two it is.
+    if "—" not in row:
+        assert clear.unclear_entry({**sent, "source_quote": row}, "") == clear.OTHER_NUMBER
+
+
+@pytest.mark.parametrize("wrong", [{"direction": "Z"}, {"direction": "unknown"}, {"value": 21}])
+def test_a_result_in_the_other_column_is_held(wrong: dict[str, Any]) -> None:
+    sent = entry(SIDDAMENT + "Tensile strength 45.5 ± 2 21 ± 2 MPa GB/T 1040", 45.5, plus_minus=2)
+    assert clear.unclear_entry({**sent, **wrong}, "") == clear.OTHER_NUMBER
+
+
 def test_a_setting_is_clear_when_its_label_and_numbers_stand_together() -> None:
     text = (
         "Density 1.24 g/cm3\nNozzle temperature 190~220℃\nBed temperature\n50 - 60 °C\nPrint speed 40-80mm/s\n"
