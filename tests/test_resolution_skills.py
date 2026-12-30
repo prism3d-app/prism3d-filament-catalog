@@ -106,6 +106,24 @@ def test_a_row_over_two_lines_is_quoted_whole_and_no_further() -> None:
     assert (entry["source_quote"], entry["standard"]) == ("Vicat softening ISO 306 57 °C", "ISO 306")
 
 
+def test_a_standard_is_spelled_as_the_sheet_does_but_for_a_split_word() -> None:
+    def spelled(text: str) -> str | None:
+        found: str | None = entries.Sheet("https://a.test/a", "2026-12-24", text, str.lower).standard("ASTM D638")
+        return found
+
+    # Siraya Tech's page has it split in one row and whole in the next.
+    assert spelled("73 MPa A STM D638 Break Z 35 MPa ASTM D638") == "ASTM D638"
+    assert spelled("73 MPa A STM D638") == "ASTM D638"
+    assert spelled("73 MPa ASTMD638") == "ASTMD638"
+    assert spelled("73 MPa ISO 527") is None
+
+
+def test_a_row_apart_from_its_last_cell_is_quoted_with_the_one_after_it() -> None:
+    text = "Stress X-Y 74 MPa 73 MPa A STM D638 Modulus X-Y 5950 MPa 6700 MPa ASTM D638"
+    sheet = entries.Sheet("https://a.test/a", "2026-12-24", text, str.lower)
+    assert next(entries.quotes(sheet, "Modulus X-Y | 5950 MPa | ASTM D638")) == "Modulus X-Y 5950 MPa … ASTM D638"
+
+
 @pytest.mark.parametrize(
     ("given", "standard"),
     [
