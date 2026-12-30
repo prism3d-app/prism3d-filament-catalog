@@ -97,6 +97,8 @@ _edge = re.compile(r"\bX\s*[-‐–]?\s*Z\b|\bon[- ]edge\b", re.IGNORECASE)
 
 _moulded = re.compile(r"\bmou?lded\b|\binjection\b", re.IGNORECASE)
 _kept = re.compile(r"\bdry\b|\bconditioned\b", re.IGNORECASE)
+#: The same of all results under a heading, as Spectrum's PA6 Low Warp has it.
+_all_kept = re.compile(r"\bMechanical Properties \((?:dry|conditioned)\)", re.IGNORECASE)
 #: Results of the plastic before it foams, as FormFutura's "Mechanical properties (unfoamed)": a print of it is weaker.
 _unfoamed = re.compile(r"\bunfoamed\b", re.IGNORECASE)
 
@@ -279,6 +281,8 @@ def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
         return "the sheet's results are of the plastic before it foams"
     if (why := _unsaid(entry, quote)) is not None:
         return why
+    if _all_kept.search(text) and entry["unit"] not in _DEGREES and not entry.get("condition"):
+        return "the sheet says how its pieces were kept, dry or conditioned, and the entry does not"
     if entry["property"].startswith("impact_strength") and not standard:
         return "the sheet names no standard, so Izod or Charpy is not said"
     if _another_test(entry["property"], standard):
