@@ -10,7 +10,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 
 A filament with no color is not published, as a spool is matched to a color. It is published once a source lists one, so what is listed here is for that source: colors to add, or an entry to rename or merge.
 
-1357 values held back from 388 filaments' sheets: 56 failed a check, 14 doubted by its reader, 1287 excluded by a rule. 50 sheets held back whole, and 0 not fetched or read. 136 filaments with no colors.
+1357 values held back from 388 filaments' sheets: 56 failed a check, 14 doubted by its reader, 1287 excluded by a rule. 50 sheets held back whole, and 0 not fetched or read. 135 filaments with no colors.
 
 ## Summary
 
@@ -109,7 +109,7 @@ A filament with no color is not published, as a spool is matched to a color. It 
 | [Dremel](#dremel) | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | [ELEGOO](#elegoo) | 0 | 0 | 0 | 0 | 4 | 0 | 4 |
 | [Eryone](#eryone) | 86 | 6 | 0 | 80 | 1 | 0 | 0 |
-| [eSUN](#esun) | 42 | 2 | 0 | 40 | 0 | 0 | 2 |
+| [eSUN](#esun) | 42 | 2 | 0 | 40 | 0 | 0 | 1 |
 | [extrudr](#extrudr) | 31 | 3 | 0 | 28 | 0 | 0 | 0 |
 | [Fiberlogy](#fiberlogy) | 34 | 11 | 0 | 23 | 0 | 0 | 0 |
 | [Fiberon](#fiberon) | 68 | 0 | 0 | 68 | 0 | 0 | 1 |
@@ -4606,7 +4606,6 @@ None.
 
 | Filament | Material | Listed by | Look at |
 |---|---|---|---|
-| ePLA-Silk | PLA | `ofdb` | its brand has 27 other PLA filaments with colors: it may repeat one |
 | ESUN PETG Matte | PETG | `ofdb` | its brand has 6 other PETG filaments with colors: it may repeat one |
 
 ### Fiberon
