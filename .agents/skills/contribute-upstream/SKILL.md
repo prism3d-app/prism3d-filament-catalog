@@ -71,7 +71,9 @@ filament, is not sent either.
      <scratch>/records.json "<maker>" <scratch>/<maker>             # in the database's checkout
    ```
 
-   It fills empty fields only, and keeps an entry only when its quote passes the database's own check.
+   It fills empty fields only, and keeps an entry only when its quote passes the database's own check. Where the
+   database links no sheet and `targets/` has one, it adds the link with the values. Amolen and ELEGOO have product
+   pages for sheets: their values cite the page, which is never linked as `data_sheet_url` (`scripts/sources.py`).
    `<maker>.md` has the tables for the pull request, and `<maker>.json` each result left out and its row.
 
 4. **Read it against the sheets.** The script finds that a number is on the page, not that it is the right one.

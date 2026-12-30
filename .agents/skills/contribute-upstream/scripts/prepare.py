@@ -7,7 +7,8 @@ Run it in that checkout's own environment, whose schema and checks it uses:
     uv run python <this file> <scratch>/records.json "<maker>" <scratch>/report
 
 It fills empty fields, adds results of a kind the database has none of, and never changes a value the
-database has: where the two differ, the report says so. The report is written as ``report.json`` and
+database has: where the two differ, the report says so. Where it links no sheet and we found one, the link
+goes with the values (``sources``). The report is written as ``report.json`` and
 ``report.md``, whose tables go in the pull request.
 """
 
@@ -34,6 +35,7 @@ from clear import (  # type: ignore[import-not-found]
 from entries import Sheet, entries_of, lacking, settings_of  # type: ignore[import-not-found]
 from ofd.enrich.verify import Fetcher, html_text, normalize, pdf_text  # type: ignore[import-not-found]
 from ofd.review.sustainability import verify_sourced  # type: ignore[import-not-found]
+from sources import FOUND, STORE, found_sheets, source_of  # type: ignore[import-not-found]
 
 SNAPSHOT = "https://api.openfilamentdatabase.org/json/all.json.gz"
 #: How the catalog's own collect names itself (catalog.web).
@@ -42,6 +44,14 @@ AGENT = {"User-Agent": "prism3d-filament-catalog (+https://github.com/burdick-de
 
 #: Why a result is left out where the database has the property already.
 OTHER_VALUE = "the database gives another value for it: compare them by hand"
+
+
+#: What the report says of the filaments the database links no sheet for, by ``source_of``.
+UNLINKED = {
+    FOUND: "The database linked no sheet for these. Where values are added, `data_sheet_url` is too:",
+    STORE: "Read from the maker's own product page. It is no data sheet, so it is not linked as one:",
+    None: "The database links no sheet for these:",
+}
 
 
 class Unread(Exception):
@@ -67,6 +77,7 @@ class Database:
             for each in snapshot["filaments"]
         }
         self.fetcher = Fetcher()
+        self.found = found_sheets()
 
     def sheet(self, record: dict[str, Any], linked: str | None) -> Sheet:
         """The record's sheet, at the address the database links it from when that is the same file."""
@@ -89,7 +100,7 @@ class Database:
 
 def _hold(done: dict[str, Any], sheet: Sheet, has: dict[str, Any]) -> None:
     """Moves what is not clear enough to send unread (``clear``) from what is filled to ``held``."""
-    if (why := other_sheet(done["linked"], done["sheet"])) is not None:
+    if done["source"] is None and (why := other_sheet(done["linked"], done["sheet"])) is not None:
         done["held"] += [(name, value, why, "") for name, value in done["added"].items()]
         done["held"] += [(each["property"], each["value"], why, each["source_quote"]) for each in done["entries"]]
         done["added"], done["entries"] = {}, []
@@ -137,6 +148,7 @@ def fill(
         "path": str(path.relative_to(database.root)),
         "sheet": sheet.url,
         "linked": has.get("data_sheet_url"),
+        "source": source_of(record, has.get("data_sheet_url"), database.found),
         "added": {},
         "differs": {},
         "left": [],
@@ -166,6 +178,8 @@ def fill(
     if done["entries"]:
         ours = [{key: each[key] for key in database.entry if key in each} for each in done["entries"]]
         filled["mechanical"] = [*theirs, *ours]
+    if done["source"] == FOUND and filled != has:
+        filled["data_sheet_url"] = sheet.url
     if filled != has:
         filled = {key: filled[key] for key in database.fields if key in filled}
         indent = len(second := raw.split("\n")[1]) - len(second.lstrip())
@@ -199,9 +213,10 @@ def written(done: list[dict[str, Any]]) -> str:
     if others:
         lines += ["", "Read from another sheet than the database links:"]
         lines += [f"- {each['name']}: links {each['linked']}, read from {each['sheet']}." for each in others]
-    if unlinked := [each for each in done if not each["linked"]]:
-        lines += ["", "The database links no sheet for these:"]
-        lines += [f"- {each['name']}: read from {each['sheet']}." for each in unlinked]
+    for source, says in UNLINKED.items():
+        if unlinked := [each for each in done if not each["linked"] and each["source"] == source]:
+            lines += ["", says]
+            lines += [f"- {each['name']}: read from {each['sheet']}." for each in unlinked]
     return "\n".join([*lines, ""])
 
 

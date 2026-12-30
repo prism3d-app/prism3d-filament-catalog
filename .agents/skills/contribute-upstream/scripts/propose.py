@@ -29,6 +29,7 @@ from typing import Any
 
 from clear import WAITING  # type: ignore[import-not-found]
 from prepare import Database, Unread, fill, written  # type: ignore[import-not-found]
+from sources import FOUND, STORE  # type: ignore[import-not-found]
 
 TEMPLATE = Path(".github/PULL_REQUEST_TEMPLATE/data-addition.md")
 #: The terms the operator accepted, for every pull request this sends. Of any other version the box is left empty.
@@ -90,6 +91,39 @@ def ticked(template: str, item: str) -> str:
     return found
 
 
+def _sources(done: list[dict[str, Any]]) -> set[str | None]:
+    """What the filaments with values to send were read from (``sources.source_of``)."""
+    return {each["source"] for each in done if each["added"] or each["entries"]}
+
+
+def title(maker: str, done: list[dict[str, Any]]) -> str:
+    """``under_way`` knows a pull request with values by its " values from "."""
+    pages = "product pages" if _sources(done) == {STORE} else "data sheets"
+    return f"Add {maker} values from its {pages}"
+
+
+def summary(maker: str, done: list[dict[str, Any]]) -> str:
+    """What the pull request does, and where its values are from."""
+    sources = _sources(done)
+    kinds = ["technical data sheets"] if sources != {STORE} else []
+    kinds += ["product pages"] if STORE in sources else []
+    says = [
+        f"Adds values from {maker}'s own {' and '.join(kinds)}. Only empty fields are filled, and only results of"
+        " a kind the entry has none of are added; no existing value changes. Each value is copied in the source's"
+        " own unit."
+    ]
+    if None in sources:
+        says.append("A sheet is the file the entry already links as `data_sheet_url`.")
+    if FOUND in sources:
+        says.append("Where an entry had no `data_sheet_url`, the sheet's link is added; those are listed below.")
+    if STORE in sources:
+        says.append(
+            "A product page gives the maker's specifications where we found no data sheet, and is not added as"
+            " `data_sheet_url`."
+        )
+    return " ".join(says)
+
+
 def body(template: str, maker: str, done: list[dict[str, Any]]) -> str:
     """The database's own template, filled in."""
     for item in DONE:
@@ -100,15 +134,11 @@ def body(template: str, maker: str, done: list[dict[str, Any]]) -> str:
     for anchor in (CHANGED, NOTES):
         if template.count(anchor) != 1:
             raise SystemExit(f"the database's template has no {anchor.strip()} now: bring this script up to date")
-    said = (
-        f"Adds values from {maker}'s own technical data sheets. Only empty fields are filled, and only results of"
-        " a kind the entry has none of are added; no existing value changes. Each sheet is the file the entry already"
-        " links as `data_sheet_url`, and each value is copied from it in the sheet's own unit."
-    )
+    said = summary(maker, done)
     rows = [f'- {each["name"]}, `{name}`: "{words}"' for each in done for name, words in each.get("words", {}).items()]
-    words = ["", "<details><summary>The sheets' words for each setting</summary>", "", *rows, "", "</details>"]
+    words = ["", "<details><summary>The source's words for each setting</summary>", "", *rows, "", "</details>"]
     notes = (
-        " Prepared by a script that sends only values with a plain row or label of their own on the sheet."
+        " Prepared by a script that sends only values with a plain row or label of their own in the source."
         " Values it was unsure of are left out."
     )
 
@@ -253,7 +283,7 @@ def main() -> None:
         own.mkdir()
         out = {
             "maker": maker,
-            "title": f"Add {maker} values from its data sheets",
+            "title": title(maker, done),
             "body.md": body(template, maker, done),
             "files": "".join(f"{each['path']}\n" for each in done if each["added"] or each["entries"]),
         }
