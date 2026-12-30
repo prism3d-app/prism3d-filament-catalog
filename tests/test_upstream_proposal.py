@@ -764,3 +764,74 @@ def test_a_sheets_dry_results_are_not_sent_without_saying_so() -> None:
     assert "dry or conditioned" in clear.unclear_entry(sent, text)
     assert clear.unclear_entry({**sent, "condition": "dry"}, text) is None
     assert clear.unclear_entry(sent, text.replace(" (dry)", "")) is None
+
+
+#: Spectrum's print settings as the database reads them: a block of labels, its footnotes, then a block of values.
+LABELS = """GUIDELINE FOR PRINT SETTINGS*
+Nozzle temperature
+Bed temperature
+Active cooling fan
+Layer height**
+Shell thickness**
+Print speed**
+Closed chamber
+Dry box
+Ruby or hardened nozzle
+Recommended nozzle
+Drying (if wet)
+* settings are based on a 0,4 mm nozzle.
+** depending on the geometrical complexity
+*** at least 12h at 80 using a hot dry air oven
+"""
+VALUES = """265-290°C
+60-80°C
+YES (up to 100%)
+0.05 - 0.30 mm
+0.40 – 2.70 mm
+30-70 mm/s
+not necessary
+recommended
+recommended
+≥ 0.5 mm
+necessary***
+"""
+TABLE = {
+    "min_print_temperature": 265,
+    "max_print_temperature": 290,
+    "min_bed_temperature": 60,
+    "max_bed_temperature": 80,
+    "max_fan_speed": 100,
+    "min_print_speed": 30,
+    "max_print_speed": 70,
+    "min_nozzle_diameter": 0.5,
+    "dry_temperature": 80,
+    "dry_time": 12,
+}
+
+
+def test_a_value_is_paired_with_its_label_across_the_blocks_of_a_table() -> None:
+    words, unclear = clear.settings_words(TABLE, LABELS + VALUES + "SUPPORT")
+    assert unclear == {}
+    assert words["max_print_speed"] == "Print speed** 30-70 mm/s"
+    assert words["max_fan_speed"] == "cooling fan YES (up to 100%"
+    assert words["dry_time"] == "Drying (if wet) necessary at least 12h at 80"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        LABELS + VALUES.replace("0.40 – 2.70 mm\n", ""),
+        LABELS.replace("Shell thickness**\n", "") + VALUES,
+        LABELS + VALUES.replace("30-70 mm/s", "30-70 mm"),
+        LABELS + "265-290°C",
+    ],
+    ids=["a value missing", "a label missing", "another unit", "cut short"],
+)
+def test_no_row_is_made_of_a_table_that_does_not_fit(text: str) -> None:
+    assert clear.rejoined(text) == text
+    assert "max_print_speed" in clear.settings_words(TABLE, text)[1]
+
+
+def test_a_table_in_rows_is_left_as_it_is() -> None:
+    text = "Nozzle temperature 230-255°C\nBed temperature 60-80°C\nPrint speed** 30-70 mm/s"
+    assert clear.rejoined(text) == text

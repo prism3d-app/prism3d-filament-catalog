@@ -179,6 +179,22 @@ _nozzles = re.compile(
 )
 #: What makes one number the most of a range.
 _LIMIT = r"[<≤＜]|up\s+to|max(?:imum)?\b\.?"
+#: The labels of Spectrum's table of print settings, and what the value of each has. Some of its sheets are read
+#: without the spaces between words.
+_ROWS = [
+    (re.compile(rf"(?:{label})\W*$", re.IGNORECASE), re.compile(value, re.IGNORECASE))
+    for label, value in (
+        (r"(?:nozzle|bed) ?temperature(?: - (?:standard|high) speed)?", r"\d\s*°\s*C"),
+        (r"active ?cooling ?fan", r"\d\s*%|^(?:yes|no|off)\b"),
+        (r"(?:layer ?height|shell ?thickness|recommended ?nozzle)", r"\d\s*mm$"),
+        (r"print ?speed", r"\d\s*mm/s"),
+        (r"closed ?chamber|dry ?box|ruby ?or ?hardened ?nozzle|drying \(if wet\)|adhesive", r"^[^\d]+$"),
+    )
+]
+_first_row = re.compile(r"nozzle ?temperature", re.IGNORECASE)
+#: A footnote, and its mark after a value: "*** at least 4h at 60°C using a hot dry air oven", "recommended***".
+_note = re.compile(r"(\*+)\s*(?=[^\s*])(.+)")
+_marks = re.compile(r"\*+$")
 #: How far a setting's numbers may be from its label, in characters.
 MOST_APART = 120
 
@@ -394,7 +410,7 @@ def one_number(field: str, value: float, text: str, limit: bool) -> str | None:
     """Where the sheet gives a setting one number, right after its label: the most of it when ``limit``
     ("Printing Speed < 250 mm/s"), or all of it ("Fan Speed 100%"). ``None`` when nowhere, and when it gives
     the setting another number too, as for how its test pieces were printed."""
-    lead = rf"[\s:：|]*(?:\[[^\]]*\]\s*)?({_LIMIT})?\s*"
+    lead = rf"[\s:：|]*(?:\[[^\]]*\]\s*)?(?:yes\s*\(\s*)?({_LIMIT})?\s*"
     given = re.compile(
         rf"(?<![\w-])(?:{_LABELS[field]}){lead}(\d+(?:[.,]\d+)?)(?:\s*(?:%|\(?mm/s\)?))?(\s*[-‐–—−~(*](?!\s?based\b)|\d)?",
         re.IGNORECASE,
@@ -438,6 +454,31 @@ def least_nozzle(value: float, text: str) -> str | None:
     return found[0][0].strip() if found and set(least) == {value} else None
 
 
+def rejoined(text: str) -> str:
+    """The text with the rows of a table whose labels it gives in one block and whose values in another, as it
+    gives those of Spectrum's print settings. A value stands beside its label in the table, so the first is the
+    first's. When one is not of its label's kind, a line is missing and no row is added."""
+    lines = [each for line in text.splitlines() if (each := " ".join(line.split()))]
+    kinds = [next((kind for label, kind in _ROWS if label.match(line)), None) for line in lines]
+    start = next((at for at, line in enumerate(lines) if kinds[at] and _first_row.match(line)), None)
+    if start is None:
+        return text
+    size = next((at for at, kind in enumerate(kinds[start:]) if kind is None), 0)
+    labels, rest = lines[start : start + size], lines[start + size :]
+    notes = {each[1]: each[2] for line in rest if (each := _note.match(line))}
+    values = [line for line in rest if not line.startswith("*")][:size]
+    # A row that has its value already is no label alone.
+    if len(values) < size or not all(
+        kind and kind.search(value) for kind, value in zip(kinds[start:], values, strict=False)
+    ):
+        return text
+    rows = [
+        f"{label} {_marks.sub(lambda mark: ' ' + notes.get(mark[0], ''), value)}"
+        for label, value in zip(labels, values, strict=True)
+    ]
+    return "\n".join([text, *rows])
+
+
 def _ends(field: str, settings: Mapping[str, float]) -> dict[str, float]:
     return {end: settings[name] for end in ("min", "max") if (name := f"{end}_{field}") in settings}
 
@@ -445,7 +486,7 @@ def _ends(field: str, settings: Mapping[str, float]) -> dict[str, float]:
 def settings_words(settings: Mapping[str, float], text: str) -> tuple[dict[str, str], dict[str, str]]:
     """For each setting, the sheet's words that give it, and for each other why a person should look."""
     # Siraya Tech writes a range with a minus sign, "0.4mm−0.8mm".
-    text = text.replace("−", "-")
+    text = rejoined(text.replace("−", "-"))
     clear: dict[str, str] = {}
     unclear: dict[str, str] = {}
     for name in settings:
