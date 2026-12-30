@@ -5,6 +5,7 @@ caught when they read the sheets of what was sent until December 2026 is a rule 
 meets waits for a person. They ask too often rather than too seldom.
 """
 
+import itertools
 import re
 from collections.abc import Mapping, Sequence
 from pathlib import PurePosixPath
@@ -179,6 +180,22 @@ _nozzles = re.compile(
 )
 #: What makes one number the most of a range.
 _LIMIT = r"[<≤＜]|up\s+to|max(?:imum)?\b\.?"
+#: The labels of Spectrum's table of print settings, and what the value of each has. Some of its sheets are read
+#: without the spaces between words.
+_ROWS = [
+    (re.compile(rf"(?:{label})\W*$", re.IGNORECASE), re.compile(value, re.IGNORECASE))
+    for label, value in (
+        (r"(?:nozzle|bed) ?temperature(?: - (?:standard|high) speed)?", r"\d\s*°\s*C"),
+        (r"active ?cooling ?fan", r"\d\s*%|^(?:yes|no|off)\b"),
+        (r"(?:layer ?height|shell ?thickness|recommended ?nozzle)", r"\d\s*mm$"),
+        (r"print ?speed", r"\d\s*mm/s"),
+        (r"closed ?chamber|dry ?box|ruby ?or ?hardened ?nozzle|drying \(if wet\)|adhesive", r"^[^\d]+$"),
+    )
+]
+_first_row = re.compile(r"nozzle ?temperature", re.IGNORECASE)
+#: A footnote, and its mark after a value: "*** at least 4h at 60°C using a hot dry air oven", "recommended***".
+_note = re.compile(r"(\*+)\s*(?=[^\s*])(.+)")
+_marks = re.compile(r"\*+$")
 #: How far a setting's numbers may be from its label, in characters.
 MOST_APART = 120
 
@@ -394,7 +411,7 @@ def one_number(field: str, value: float, text: str, limit: bool) -> str | None:
     """Where the sheet gives a setting one number, right after its label: the most of it when ``limit``
     ("Printing Speed < 250 mm/s"), or all of it ("Fan Speed 100%"). ``None`` when nowhere, and when it gives
     the setting another number too, as for how its test pieces were printed."""
-    lead = rf"[\s:：|]*(?:\[[^\]]*\]\s*)?({_LIMIT})?\s*"
+    lead = rf"[\s:：|]*(?:\[[^\]]*\]\s*)?(?:yes\s*\(\s*)?({_LIMIT})?\s*"
     given = re.compile(
         rf"(?<![\w-])(?:{_LABELS[field]}){lead}(\d+(?:[.,]\d+)?)(?:\s*(?:%|\(?mm/s\)?))?(\s*[-‐–—−~(*](?!\s?based\b)|\d)?",
         re.IGNORECASE,
@@ -438,6 +455,36 @@ def least_nozzle(value: float, text: str) -> str | None:
     return found[0][0].strip() if found and set(least) == {value} else None
 
 
+def _kind(line: str) -> re.Pattern[str] | None:
+    """What the value of the row with this label has, when the line is one of the labels and nothing more."""
+    return next((kind for label, kind in _ROWS if label.match(line)), None)
+
+
+def _blocks(lines: list[str]) -> tuple[list[str], list[str]]:
+    """The labels of a table of print settings that stand in one block, and the lines after them."""
+    start = next((at for at, line in enumerate(lines) if _first_row.match(line) and _kind(line)), len(lines))
+    labels = list(itertools.takewhile(_kind, lines[start:]))
+    return labels, lines[start + len(labels) :]
+
+
+def _fits(label: str, value: str) -> bool:
+    kind = _kind(label)
+    return kind is not None and kind.search(value) is not None
+
+
+def rejoined(text: str) -> str:
+    """The text with the rows of a table whose labels it gives in one block and whose values in another, as it
+    gives those of Spectrum's print settings. A value stands beside its label in the table, so the first is the
+    first's. When one is not of its label's kind, a line is missing and no row is added."""
+    labels, rest = _blocks([each for line in text.splitlines() if (each := " ".join(line.split()))])
+    notes = {each[1]: each[2] for line in rest if (each := _note.match(line))}
+    rows = list(zip(labels, (line for line in rest if not line.startswith("*")), strict=False))
+    if len(rows) < len(labels) or not all(_fits(*row) for row in rows):
+        return text
+    told = [f"{label} {_marks.sub(lambda mark: ' ' + notes.get(mark[0], ''), value)}" for label, value in rows]
+    return "\n".join([text, *told])
+
+
 def _ends(field: str, settings: Mapping[str, float]) -> dict[str, float]:
     return {end: settings[name] for end in ("min", "max") if (name := f"{end}_{field}") in settings}
 
@@ -445,7 +492,7 @@ def _ends(field: str, settings: Mapping[str, float]) -> dict[str, float]:
 def settings_words(settings: Mapping[str, float], text: str) -> tuple[dict[str, str], dict[str, str]]:
     """For each setting, the sheet's words that give it, and for each other why a person should look."""
     # Siraya Tech writes a range with a minus sign, "0.4mm−0.8mm".
-    text = text.replace("−", "-")
+    text = rejoined(text.replace("−", "-"))
     clear: dict[str, str] = {}
     unclear: dict[str, str] = {}
     for name in settings:
@@ -479,12 +526,16 @@ def settings_words(settings: Mapping[str, float], text: str) -> tuple[dict[str, 
 
 def above_most(settings: Mapping[str, float], has: Mapping[str, Any]) -> dict[str, str]:
     """Each setting above the most the database has for it, as a drying temperature above its
-    ``max_dry_temperature``, which its validation refuses: one of the two is wrong."""
-    return {
+    ``max_dry_temperature``, which its validation refuses: one of the two is wrong. The time to dry it for goes
+    with its temperature, so it is not sent without."""
+    above = {
         name: f"the database's `max_{name}` is {most}, which is less"
         for name, value in settings.items()
         if (most := has.get(f"max_{name}")) is not None and value > most
     }
+    if "dry_temperature" in above and "dry_time" in settings:
+        above.setdefault("dry_time", "it is the time for a `dry_temperature` that is not sent")
+    return above
 
 
 def below_least(settings: Mapping[str, float], has: Mapping[str, Any]) -> dict[str, str]:
