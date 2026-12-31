@@ -98,3 +98,48 @@ reviewed = "2026-12-31"
 verdict = "refused"
 clause = '15.1(2): "crawlers, scripts, AI batch tools or other automated means to scrape, copy or mirror platform content in batches without written permission (applies to both commercial and non-commercial scenarios)"'
 note = "A store's files on Shopify's host, which the terms do not name. That the store is Anycubic's is judged from its files: every sheet the catalog knows here is Anycubic's, by brand and by file name. Read as covered, the stricter reading. Anycubic has not been asked."
+
+[[site]]
+host = "sunlu.com"
+terms = "https://www.sunlu.com/policies/agreement"
+reviewed = "2026-12-31"
+verdict = "refused"
+clause = '3, User Conduct: "Scrape, copy, or use website data without authorization"'
+note = 'The terms of www.sunlu.com, last updated March 10, 2026, written for the site and not the stock text of a store platform. They cover "our website and related services", with "Technical resources, downloads, and support", and do not name media.sunlu.com, which every sheet is on: read as covered, the stricter reading. It serves no robots.txt (404). JAYO has a sheet there too. Not read: the terms of store.sunlu.com. SUNLU has not been asked.'
+
+[[site]]
+host = "novtau.com"
+terms = "https://novtau.com/terms"
+reviewed = "2026-12-31"
+verdict = "refused"
+clause = 'Acceptable use and restrictions: "Other automated collection, reproduction, training use, resale, or redistribution of substantial site content requires prior written permission unless applicable law provides otherwise"'
+note = 'Effective 2026-09-04, written for the site. "Substantial" is not defined; reading every data sheet is taken as that, the stricter reading. Its robots.txt allows the sheets. NOVTAU also offers a specifications dataset under CC BY 4.0 (https://novtau.com/technical-documents), which the catalog does not read. NOVTAU has not been asked.'
+
+[[site]]
+host = "formfutura.com"
+terms = "https://www.formfutura.com/legal"
+reviewed = "2026-12-31"
+verdict = "unconsidered"
+clause = 'Terms of Use, Copyright: "No part of this website may be copied, reproduced, duplicated, sold, resold, visited, filed ..." without written consent'
+note = "The Terms of Use on that page, undated. A general limit on use: it says nothing of robots, crawling, scraping or automated access, and as worded forbids visiting the site as well. The robots.txt allows the sheets. FormFutura has not been asked."
+
+[[site]]
+host = "spectrumfilaments.com"
+terms = "https://shop.spectrumfilaments.com/eng-terms.html"
+reviewed = "2026-12-31"
+verdict = "allowed"
+note = "No terms of use were found for spectrumfilaments.com, which the sheets are on: only a privacy policy, which says nothing of automated access or copying, and a robots.txt that allows the sheets. The terms given are its shop's, undated, which cover the shop alone: they say nothing of automated access either, and license its content for private use (14). No sheet is linked on the shop."
+
+[[site]]
+host = "store.bblcdn.com"
+terms = "https://bambulab.com/en/policies/page/store-tos"
+reviewed = "2026-12-31"
+verdict = "allowed"
+note = "Bambu Lab's document and image host for its stores. The store terms, last updated 28 October 2026, were read in a browser for the Prism3D hardware catalog, whose verdict this is: nothing on automated access or copying. 3.3(b) forbids circumventing the store's security, so a client it turns away is not disguised."
+
+[[site]]
+host = "store.bblcdn.eu"
+terms = "https://bambulab.com/en/policies/page/store-tos"
+reviewed = "2026-12-31"
+verdict = "allowed"
+note = "Bambu Lab's document and image host for its stores. The store terms, last updated 28 October 2026, were read in a browser for the Prism3D hardware catalog, whose verdict this is: nothing on automated access or copying. 3.3(b) forbids circumventing the store's security, so a client it turns away is not disguised."

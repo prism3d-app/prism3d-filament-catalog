@@ -89,7 +89,7 @@ class TestTheFile:
         assert refused == REFUSING
 
 
-#: A sheet at each place the Open Filament Database links Prusament's, Snapmaker's and Anycubic's.
+#: A sheet at each place the Open Filament Database links those of a maker whose terms refuse.
 REFUSING = [
     "https://www.prusa3d.com/file/3464616/prusament-petg-technical-data-sheet.pdf",
     "https://prusament.com/wp-content/uploads/2023/07/PETG_V0_ENG.pdf",
@@ -98,6 +98,8 @@ REFUSING = [
     "https://cdn.shopify.com/s/files/1/0245/5519/2380/files/ANYCUBIC_TDS_ASA_V3.0.pdf?v=1758535865",
     "https://cdn.shopify.com/s/files/1/0685/7578/9245/files/ANYCUBIC_TDS_ABS_V3.0.pdf?v=1757562279",
     "https://cdn.shopify.com/s/files/1/0698/1235/5357/files/ANYCUBIC_TDS_PETG_V3.0.pdf?v=1757584046",
+    "https://media.sunlu.com/prod/20260326/9ecc53a5-f50a-4687-97fc-fab43b1db35b.pdf?filename=TDS",
+    "https://novtau.com/downloads/novtau-abs-cf-tds-v1.pdf",
 ]
 
 
