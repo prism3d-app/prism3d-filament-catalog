@@ -596,7 +596,7 @@ site, listed in `targets/<brand>.json` with the page each was found on, so the l
 upstream. A sheet we found wins over the database's link, for a filament it links no sheet for or
 a page that is not one, as it links Polymaker's wiki page for PolySupport for PLA. Once the database
 links the same sheet, collect warns that our entry can go, unless the entry gives `named` (below),
-which only our list can give. The weekly [tidy workflow](.github/workflows/tidy.yml) opens a pull request
+which only our list can give. The daily [tidy workflow](.github/workflows/tidy.yml) opens a pull request
 that drops such entries, and those in `discontinued.json` whose filament the database marks too, and that
 merges itself once its checks pass; it stops if a sheet the catalog reads would change. A sheet we found passes the same checks,
 and is held back the same way when it is not the filament's: when its title and file name do not
