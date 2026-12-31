@@ -65,11 +65,12 @@ class TestTheFile:
             (site(path="bucket/"), 'expected path to begin with "/"'),
             (site(terms="http://maker.test/terms"), "expected terms as an https:// address"),
             (site(reviewed="last week"), "expected reviewed as a date"),
-            (site(verdict="fine"), "expected verdict as one of allowed, permission, refused"),
-            (site(verdict="refused"), "expected clause for refused"),
-            (site(clause="4.2"), "expected clause for refused, and only for it"),
+            (site(verdict="fine"), "expected verdict as one of allowed, permission, unconsidered, refused"),
+            (site(verdict="refused"), "expected clause for unconsidered and refused"),
+            (site(verdict="unconsidered"), "expected clause for unconsidered and refused"),
+            (site(clause="4.2"), "expected clause for unconsidered and refused, and only then"),
             (site(verdict="permission"), "expected recorded for permission"),
-            (site(recorded="issue 12"), "expected recorded for permission, and only for it"),
+            (site(recorded="issue 12"), "expected recorded for permission, and only then"),
             (site() + site(), "more than one entry for maker.test/"),
         ],
     )
@@ -170,3 +171,14 @@ class TestARun:
         assert site_terms.refusal("https://maker.test/a.pdf") is not None
         written(tmp_path, "")
         assert site_terms.refusal("https://maker.test/a.pdf") is not None
+
+    def test_a_site_whose_clause_its_maker_did_not_write_is_still_fetched(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setattr(site_terms, "_entries", None)
+        monkeypatch.setattr(site_terms, "_unreviewed", set())
+        written(tmp_path, site(verdict="unconsidered", clause='12(i): "spider, crawl, or scrape"'))
+        assert site_terms.refusal("https://www.maker.test/a.pdf") is None
+        site_terms.fetched("https://www.maker.test/a.pdf")
+        assert site_terms.unreviewed() == []

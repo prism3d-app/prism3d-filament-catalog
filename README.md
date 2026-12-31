@@ -682,7 +682,8 @@ address of the `terms` that were read, the day they were `reviewed`, a `note`, a
 |---|---|---|---|
 | `allowed` | the terms were read, and nothing in them forbids automated reading | | fetches |
 | `permission` | the maker gave permission | `recorded`: where that is kept, such as an issue or a pull request here | fetches |
-| `refused` | the terms forbid automated reading | `clause`: where, quoted briefly | never fetches: "its site's terms refuse automated reading", a failure as above, the record kept |
+| `unconsidered` | the terms have wording against it that the maker did not write for the purpose: a store platform's stock clause (as "spider, crawl, or scrape" in a list with spam and phishing), a limit to personal or informational use, or terms of another host that do not name this one | `clause`: the wording, quoted briefly | fetches, and stops when the maker asks: the entry then becomes `refused` |
+| `refused` | the maker wrote its own words against automated reading | `clause`: where, quoted briefly | never fetches: "its site's terms refuse automated reading", a failure as above, the record kept |
 
 A site with no entry is still fetched, so collecting did not stop the day this began, and each run
 of `catalog-collect`, `catalog-scrape` and `catalog-verify` names the hosts it fetched from that have
@@ -691,9 +692,12 @@ sheets are there and one of them, the host with the most first (`--all` lists th
 too); it exits 1 while any is left. To review one: find the terms of use that govern the host the
 sheets are on, which for a file host or a CDN are the maker's own site's when they say they cover
 it; read them for what they say of crawlers, scraping, automated access and copying; then add an
-entry by pull request, quoting the clause for a `refused`, and saying in `note` what was and was not
-found, as when the sheets are on another host than the terms name. Where the terms refuse, ask the
-maker: once it agrees, the entry becomes `permission`, with where its answer is kept. The verdict of
+entry by pull request, quoting the clause for a `refused` or an `unconsidered`, and saying in `note`
+what was and was not found, as when the sheets are on another host than the terms name. What tells the two apart is whose
+words they are: a clause the maker wrote, about crawlers, scraping, automated collection or data
+mining, is a refusal, however it is numbered; the stock text a store platform supplies to every
+shop is not, nor is a general limit on use. When in doubt, it is `refused`. Where the terms refuse,
+ask the maker: once it agrees, the entry becomes `permission`, with where its answer is kept. The verdict of
 a site whose terms change is reviewed again. A sheet of a refused site already in `.cache/sheets`
 is still read from there; one that is not leaves its record's quotes unchecked by `catalog-verify`.
 The sources' own snapshots are not looked up: their licenses are what lets the catalog read them.

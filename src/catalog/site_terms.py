@@ -5,8 +5,12 @@ Each ``[[site]]`` entry is one person's reading of one site's terms on one day, 
 
 - ``allowed``: the terms were read, and nothing in them forbids automated reading.
 - ``permission``: the maker gave permission; ``recorded`` says where that is kept.
-- ``refused``: the terms forbid automated reading; ``clause`` quotes where, briefly.
+- ``unconsidered``: the terms have wording against it that the maker did not write for the purpose,
+  as a store platform's stock clause or a limit to personal use; ``clause`` quotes it, briefly.
+- ``refused``: the maker wrote its own words against automated reading; ``clause`` quotes where,
+  briefly.
 
+Only ``refused`` stops a fetch; an ``unconsidered`` site is read, and no longer once its maker asks.
 A sheet or store page on a ``refused`` site is never fetched: that is a failure, as a sheet that
 could not be fetched is, and the record the filament had is kept. A site with no entry is still
 fetched, and every run lists the ones it fetched from (:func:`report`), so the gap shows until a
@@ -32,8 +36,11 @@ from urllib.parse import urlsplit
 
 PATH = Path("site-terms.toml")
 
-ALLOWED, PERMISSION, REFUSED = "allowed", "permission", "refused"
-VERDICTS = (ALLOWED, PERMISSION, REFUSED)
+ALLOWED, PERMISSION, UNCONSIDERED, REFUSED = "allowed", "permission", "unconsidered", "refused"
+VERDICTS = (ALLOWED, PERMISSION, UNCONSIDERED, REFUSED)
+
+#: The verdicts that rest on words in the terms, which the entry quotes.
+_QUOTING = (UNCONSIDERED, REFUSED)
 
 #: Why a sheet on a site whose terms refuse it is not fetched.
 REFUSAL = f"its site's terms refuse automated reading ({PATH})"
@@ -56,7 +63,7 @@ class Entry:
     reviewed: str
     verdict: str
     note: str
-    #: For ``refused``, the clause that forbids it, quoted briefly.
+    #: For ``refused`` and ``unconsidered``, the clause the verdict rests on, quoted briefly.
     clause: str | None = None
     #: For ``permission``, where the maker's permission is kept.
     recorded: str | None = None
@@ -127,8 +134,8 @@ def _expected(given: dict[str, str], host: str, path: str, verdict: str) -> str 
         (not _is_date(given["reviewed"]), "reviewed as a date, as 2026-12-30"),
         (verdict not in VERDICTS, f"verdict as one of {', '.join(VERDICTS)}"),
         *(
-            ((key in given) != (verdict == needing), f"{key} for {needing}, and only for it")
-            for key, needing in (("clause", REFUSED), ("recorded", PERMISSION))
+            ((key in given) != (verdict in needing), f"{key} for {' and '.join(needing)}, and only then")
+            for key, needing in (("clause", _QUOTING), ("recorded", (PERMISSION,)))
         ),
     ]
     return next((message for wrong, message in checks if wrong), None)
