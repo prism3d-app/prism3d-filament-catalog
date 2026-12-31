@@ -83,18 +83,25 @@ class Rule:
         first, *rest = (pattern[:-1] if anchored else pattern).split("*")
         if not path.startswith(first):
             return False
-        at = len(first)
         if not rest:
-            return not anchored or at == len(path)
+            return not anchored or len(first) == len(path)
         *middle, last = rest
-        for part in middle:
-            found = path.find(part, at)
-            if found < 0:
-                return False
-            at = found + len(part)
+        at = _past(path, middle, len(first))
+        if at is None:
+            return False
         if anchored:
             return len(path) - len(last) >= at and path.endswith(last)
         return path.find(last, at) >= 0
+
+
+def _past(path: str, parts: list[str], at: int) -> int | None:
+    """Where ``path`` is past each of ``parts`` in turn, looking from ``at``; ``None`` when one is not there."""
+    for part in parts:
+        found = path.find(part, at)
+        if found < 0:
+            return None
+        at = found + len(part)
+    return at
 
 
 @dataclass(frozen=True)
@@ -216,6 +223,20 @@ def origin(url: str) -> str:
     return f"{parts.scheme}://{parts.netloc.rpartition('@')[2]}".lower()
 
 
+def _ask(http: httpx.Client, url: str) -> Rules | str:
+    """What ``url`` answers: the rules, or the address it redirects to."""
+    try:
+        with http.stream("GET", url, follow_redirects=False) as response:
+            if response.has_redirect_location:
+                return urljoin(url, response.headers["location"])
+            if response.is_success:
+                return parse(_body(response).decode("utf-8", "replace"))
+            status = response.status_code
+    except (httpx.HTTPError, ValueError) as error:
+        return Rules(unread=str(error) or type(error).__name__)
+    return OPEN if 400 <= status < 500 and status != 429 else Rules(unread=f"HTTP {status}")
+
+
 def _read(http: httpx.Client, site: str, pace: Callable[[str], None] | None = None) -> Rules:
     """The robots.txt of ``site``, an origin, asked for now. ``pace`` is called with each address
     before it is asked, so the request takes its site's turn as any other does."""
@@ -223,21 +244,12 @@ def _read(http: httpx.Client, site: str, pace: Callable[[str], None] | None = No
     for _ in range(MOST_REDIRECTS + 1):
         if pace is not None:
             pace(url)
-        try:
-            with http.stream("GET", url, follow_redirects=False) as response:
-                if response.has_redirect_location:
-                    url = urljoin(url, response.headers["location"])
-                    if not url.startswith("https://"):
-                        return Rules(unread="a redirect that does not lead to HTTPS")
-                    continue
-                if response.is_success:
-                    return parse(_body(response).decode("utf-8", "replace"))
-                status = response.status_code
-        except (httpx.HTTPError, ValueError) as error:
-            return Rules(unread=str(error) or type(error).__name__)
-        if 400 <= status < 500 and status != 429:
-            return OPEN
-        return Rules(unread=f"HTTP {status}")
+        answer = _ask(http, url)
+        if isinstance(answer, Rules):
+            return answer
+        url = answer
+        if not url.startswith("https://"):
+            return Rules(unread="a redirect that does not lead to HTTPS")
     return Rules(unread=f"more than {MOST_REDIRECTS} redirects")
 
 

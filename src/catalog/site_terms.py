@@ -85,9 +85,8 @@ def load(path: Path = PATH) -> list[Entry]:
     return entries
 
 
-def _entry(row: dict[str, object], context: str) -> Entry:
-    """One entry, checked: its texts nonblank, its host a bare name, its day a date, and its verdict
-    one of ``VERDICTS`` with what that verdict must say besides."""
+def _texts(row: dict[str, object], context: str) -> dict[str, str]:
+    """An entry's keys and texts: only keys an entry has, each text nonblank, and every key it needs."""
     unknown = sorted(row.keys() - _KEYS)
     if unknown:
         raise ValueError(f"{context}: unknown {', '.join(unknown)}")
@@ -99,22 +98,44 @@ def _entry(row: dict[str, object], context: str) -> Entry:
     missing = [key for key in _NEEDED if key not in given]
     if missing:
         raise ValueError(f"{context}: expected {', '.join(missing)}")
-    host, path, verdict = given["host"], given.get("path", "/"), given["verdict"]
-    if host != host.lower() or not host.strip(".") or any(mark in host for mark in "/:@ "):
-        raise ValueError(f"{context}: expected host as a bare name in small letters, as example.com")
-    if not path.startswith("/"):
-        raise ValueError(f'{context}: expected path to begin with "/"')
-    if not given["terms"].startswith("https://"):
-        raise ValueError(f"{context}: expected terms as an https:// address")
+    return given
+
+
+def _is_date(text: str) -> bool:
     try:
-        datetime.date.fromisoformat(given["reviewed"])
+        datetime.date.fromisoformat(text)
     except ValueError:
-        raise ValueError(f"{context}: expected reviewed as a date, as 2026-12-30") from None
-    if verdict not in VERDICTS:
-        raise ValueError(f"{context}: expected verdict as one of {', '.join(VERDICTS)}")
-    for key, needing in (("clause", REFUSED), ("recorded", PERMISSION)):
-        if (key in given) != (verdict == needing):
-            raise ValueError(f"{context}: expected {key} for {needing}, and only for it")
+        return False
+    return True
+
+
+def _expected(given: dict[str, str], host: str, path: str, verdict: str) -> str | None:
+    """What an entry should have said and did not, the first of them; ``None`` when it says all it must."""
+    checks = [
+        (
+            host != host.lower() or not host.strip(".") or any(mark in host for mark in "/:@ "),
+            "host as a bare name in small letters, as example.com",
+        ),
+        (not path.startswith("/"), 'path to begin with "/"'),
+        (not given["terms"].startswith("https://"), "terms as an https:// address"),
+        (not _is_date(given["reviewed"]), "reviewed as a date, as 2026-12-30"),
+        (verdict not in VERDICTS, f"verdict as one of {', '.join(VERDICTS)}"),
+        *(
+            ((key in given) != (verdict == needing), f"{key} for {needing}, and only for it")
+            for key, needing in (("clause", REFUSED), ("recorded", PERMISSION))
+        ),
+    ]
+    return next((message for wrong, message in checks if wrong), None)
+
+
+def _entry(row: dict[str, object], context: str) -> Entry:
+    """One entry, checked: its texts nonblank, its host a bare name, its day a date, and its verdict
+    one of ``VERDICTS`` with what that verdict must say besides."""
+    given = _texts(row, context)
+    host, path, verdict = given["host"], given.get("path", "/"), given["verdict"]
+    expected = _expected(given, host, path, verdict)
+    if expected:
+        raise ValueError(f"{context}: expected {expected}")
     return Entry(
         host,
         path,
