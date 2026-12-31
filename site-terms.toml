@@ -129,7 +129,7 @@ terms = "https://shop.polymaker.com/policies/terms-of-service"
 reviewed = "2026-12-31"
 verdict = "unconsidered"
 clause = '10: "You may not copy, reproduce, distribute, modify, reverse engineer, or commercially exploit Site content without prior written permission"'
-note = 'Last updated "04/06/26". They cover "www.polymaker.com and any localized versions". A general limit on use: they say nothing of robots, crawling, scraping or automated access. Its robots.txt allows the sheets, which are here, on fiberon.polymaker.com and on wiki.polymaker.com. Polymaker has not been asked.'
+note = 'Last updated "04/06/26". They cover "www.polymaker.com and any localized versions". A general limit on use: they say nothing of robots, crawling, scraping or automated access. One sheet is on polymaker.com and nine on fiberon.polymaker.com; the robots.txt of each allows them. Polymaker has not been asked.'
 
 [[site]]
 host = "cdn.shopify.com"
