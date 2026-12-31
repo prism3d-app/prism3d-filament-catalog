@@ -2,8 +2,10 @@ name: collect-watch
 # Keeps one issue while collect has stopped updating the catalog (scripts/collect_watch.py).
 on:
   # Daily, at an hour that isn't on the hour, when GitHub's scheduler is busiest.
+  # GitHub starts these some 5 to 10 hours late, so it is set for the evening
+  # before (US Central) to run overnight.
   schedule:
-    - cron: "43 15 * * *"
+    - cron: "43 4 * * *"
   workflow_dispatch:
 concurrency: collect-watch
 permissions:

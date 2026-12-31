@@ -9,8 +9,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Daily, off the hour. GitHub starts these some 5 to 10 hours late, so it is set for the evening
+  # before (US Central) to run overnight.
   schedule:
-    - cron: '29 15 * * *'
+    - cron: '59 2 * * *'
 
 permissions:
   contents: read
