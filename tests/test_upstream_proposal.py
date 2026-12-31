@@ -63,6 +63,7 @@ def _modulus(value: float, unit: str = "MPa") -> dict[str, Any]:
         entry("HDT B (0.45mn/m2) 63°C ISO 75", 63, "°C", property="heat_deflection_045"),
         entry("Heat distortion temp. HDT A ISO 75 80x10x4mm °C 200", 200, "°C", property="heat_deflection_18"),
         entry("Charpy ISO 179 1eU 80x10x4mm kJ/m² 47", 47, "kJ/m2", property="impact_strength"),
+        entry("Charpy 8.5 kJ/m2", 8.5, "kJ/m2", property="impact_strength", standard=None),
         entry(BOTH, 31.5, "kJ/m2", property="impact_strength", plus_minus=2.2),
         entry(BOTH, 6.2, "kJ/m2", property="impact_strength_notched", plus_minus=1.8),
     ],
@@ -100,7 +101,6 @@ def test_a_standard_of_its_own_test_or_one_not_known_holds_nothing(name: str, st
             "",
             "its row has another number",
         ),
-        (entry("Charpy 8.5 kJ/m2", 8.5, "kJ/m2", property="impact_strength", standard=None), "", "Izod or Charpy"),
         (
             entry("Izod 16 J/m ASTM D256 23 °C", 16, "J/m", property="impact_strength", standard="ASTM D256 23 °C"),
             "",
@@ -130,6 +130,18 @@ def test_a_standard_of_its_own_test_or_one_not_known_holds_nothing(name: str, st
 )
 def test_what_a_person_caught_before_is_held(held: dict[str, Any], text: str, why: str) -> None:
     assert why in str(clear.unclear_entry(held, text))
+
+
+def test_an_impact_result_says_when_its_test_is_not_named() -> None:
+    row = "Impact Strength (unnotched, XY): 26 ± 5 kJ/m²"
+    unnamed = entry(row, 26, "kJ/m2", property="impact_strength", standard=None)
+    assert clear.noted(unnamed) == {**unnamed, "notes": clear.NO_IMPACT_TEST}
+    for named in (
+        {**unnamed, "source_quote": f"Charpy {row}"},
+        {**unnamed, "standard": "ISO 180"},
+        entry("Tensile Strength 42 MPa", 42, standard=None),
+    ):
+        assert clear.noted(named) == named
 
 
 def test_a_heat_deflection_lower_under_the_lighter_load_is_held() -> None:

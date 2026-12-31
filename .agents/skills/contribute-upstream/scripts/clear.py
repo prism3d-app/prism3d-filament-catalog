@@ -12,6 +12,9 @@ from pathlib import PurePosixPath
 from typing import Any
 from urllib.parse import urlsplit
 
+#: The two impact tests, whose results differ, and what an entry says when the sheet names neither.
+_impact_test = re.compile(r"izod|charpy", re.IGNORECASE)
+NO_IMPACT_TEST = "The source does not say whether the test was Izod or Charpy."
 #: A mark that sends the reader to a footnote, which may say how the pieces were made or annealed.
 _footnote = re.compile(r"[*†‡¹²³]")
 _anneal = re.compile(r"anneal|temper(?:ed|n)|getempert|heat[- ]treat", re.IGNORECASE)
@@ -338,8 +341,6 @@ def unclear_entry(entry: Mapping[str, Any], text: str) -> str | None:
         return why
     if _all_kept.search(text) and entry["unit"] not in _DEGREES and not entry.get("condition"):
         return "the sheet says how its pieces were kept, dry or conditioned, and the entry does not"
-    if entry["property"].startswith("impact_strength") and not standard:
-        return "the sheet names no standard, so Izod or Charpy is not said"
     if _another_test(entry["property"], standard):
         return "its standard is another kind of test's"
     if _condition.search(standard):
@@ -402,6 +403,13 @@ def laid(entry: dict[str, Any], text: str) -> dict[str, Any]:
         if printed and entry["direction"] == "unknown" and _all_flat.search(text)
         else entry
     )
+
+
+def noted(entry: dict[str, Any]) -> dict[str, Any]:
+    """An entry with a note when neither its row nor a standard says which impact test it was, as on Amolen's pages.
+    The database takes a result without a standard, and Izod and Charpy results are not to be compared."""
+    said = entry.get("standard") or _impact_test.search(entry["source_quote"])
+    return entry if said or not entry["property"].startswith("impact_strength") else {**entry, "notes": NO_IMPACT_TEST}
 
 
 def _plain(entry: Mapping[str, Any], quote: str) -> bool:

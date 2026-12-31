@@ -19,7 +19,7 @@ RANGES = {
     "print_speed": "print_speed",
 }
 #: What the database calls our properties, where its name is another. It has one property for an impact
-#: strength, Izod or Charpy: the standard says which.
+#: strength, Izod or Charpy: the standard says which, or the row.
 SAME_AS = {
     "tensile_strength_yield": "yield_strength",
     "izod_impact_strength": "impact_strength",

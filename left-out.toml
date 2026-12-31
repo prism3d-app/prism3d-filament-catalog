@@ -175,3 +175,108 @@ name = "Devil Design Glow PLA"
 property = "elongation_at_break"
 value = 160
 why = "Of a thin film of plain PLA, by ASTM D882, on the card of all its PLA colors: a printed piece breaks at a few percent."
+
+[[left_out]]
+filament = "49d59865-5cf8-5bc7-8e5c-75eef7eb35c6"
+name = "FormFutura ASA ApolloX Foaming"
+property = "yield_strength"
+value = 42
+why = "Measured on the plastic before it foams, as the sheet says. It foams as it prints, to as much as three times its volume, so a print is not like it."
+
+[[left_out]]
+filament = "49d59865-5cf8-5bc7-8e5c-75eef7eb35c6"
+name = "FormFutura ASA ApolloX Foaming"
+property = "tensile_modulus"
+value = 1800
+why = "Measured on the plastic before it foams, as the sheet says. It foams as it prints, to as much as three times its volume, so a print is not like it."
+
+[[left_out]]
+filament = "49d59865-5cf8-5bc7-8e5c-75eef7eb35c6"
+name = "FormFutura ASA ApolloX Foaming"
+property = "flexural_strength"
+value = 64
+why = "Measured on the plastic before it foams, as the sheet says. It foams as it prints, to as much as three times its volume, so a print is not like it."
+
+[[left_out]]
+filament = "49d59865-5cf8-5bc7-8e5c-75eef7eb35c6"
+name = "FormFutura ASA ApolloX Foaming"
+property = "flexural_modulus"
+value = 1900
+why = "Measured on the plastic before it foams, as the sheet says. It foams as it prints, to as much as three times its volume, so a print is not like it."
+
+[[left_out]]
+filament = "49d59865-5cf8-5bc7-8e5c-75eef7eb35c6"
+name = "FormFutura ASA ApolloX Foaming"
+property = "impact_strength_notched"
+value = 435
+why = "Measured on the plastic before it foams, as the sheet says. It foams as it prints, to as much as three times its volume, so a print is not like it."
+
+[[left_out]]
+filament = "49d59865-5cf8-5bc7-8e5c-75eef7eb35c6"
+name = "FormFutura ASA ApolloX Foaming"
+property = "vicat_softening"
+value = 94
+why = "Measured on the plastic before it foams, as the sheet says. It foams as it prints, to as much as three times its volume, so a print is not like it."
+
+[[left_out]]
+filament = "fcc98fd9-f154-5865-a9bd-b0ded532855e"
+name = "FormFutura ASA ApolloX Kevlar"
+property = "heat_deflection_045"
+value = 89
+why = "The sheet gives a lower heat deflection temperature under the lighter load (89 °C at 0.45 MPa, 95 °C at 1.8 MPa), which cannot be: one of the two is not what it says."
+
+[[left_out]]
+filament = "fcc98fd9-f154-5865-a9bd-b0ded532855e"
+name = "FormFutura ASA ApolloX Kevlar"
+property = "heat_deflection_18"
+value = 95
+why = "The sheet gives a lower heat deflection temperature under the lighter load (89 °C at 0.45 MPa, 95 °C at 1.8 MPa), which cannot be: one of the two is not what it says."
+
+[[left_out]]
+filament = "5b5b4787-1ef9-570d-8fd6-aacbd2d9d5bc"
+name = "Polymaker PolySupport for PA12"
+property = "heat_deflection_045"
+value = 43
+why = "The sheet gives a lower heat deflection temperature under the lighter load (43 °C at 0.45 MPa, 53 °C at 1.8 MPa), which cannot be: one of the two is not what it says."
+
+[[left_out]]
+filament = "5b5b4787-1ef9-570d-8fd6-aacbd2d9d5bc"
+name = "Polymaker PolySupport for PA12"
+property = "heat_deflection_18"
+value = 53
+why = "The sheet gives a lower heat deflection temperature under the lighter load (43 °C at 0.45 MPa, 53 °C at 1.8 MPa), which cannot be: one of the two is not what it says."
+
+[[left_out]]
+filament = "53370060-2e5f-5f92-b366-81edbbf054df"
+name = "Inslogic PEEK"
+property = "impact_strength_notched"
+value = 140
+why = "Far too high for a notched piece in kJ/m², the sheet's unit: it may be in J/m."
+
+[[left_out]]
+filament = "16075add-3717-5104-b652-c09d95381336"
+name = "Inslogic PA6-GF25"
+property = "flexural_modulus"
+value = 16596
+why = "Far too high for a nylon with 25 % glass fiber, whose modulus is usually below 10,000 MPa."
+
+[[left_out]]
+filament = "ea8672ed-4928-5443-b8fb-d7c7e6f46522"
+name = "extrudr Pearl PLA"
+property = "tensile_modulus"
+value = 1800
+why = "The sheet gives its E-modulus by ISO 178, a bending test, and its flexural modulus (2500) by ISO 527, a tensile one: the two look swapped, and it does not say which is which."
+
+[[left_out]]
+filament = "b6266f6a-03e2-5f8e-b542-da379b8dadf2"
+name = "Fiberlogy ABS"
+property = "heat_deflection_18"
+value = 100
+why = "Marked \"100*\" with nothing on the sheet to say what the mark means, and above the sheet's own Vicat softening temperature of 97 °C."
+
+[[left_out]]
+filament = "48ee4d9d-455b-5fe8-9d89-0114c8850e11"
+name = "Fiberlogy Refill ABS"
+property = "heat_deflection_18"
+value = 100
+why = "Marked \"100*\" with nothing on the sheet to say what the mark means, and above the sheet's own Vicat softening temperature of 97 °C."
