@@ -201,7 +201,11 @@ def waiting(read: dict[str, list[dict[str, Any]]], unread: Counter[str]) -> str 
             lines.append(f"| {why} | {count} | {', '.join(f'{maker} {of}' for maker, of in makers)} |")
     if unread:
         makers = ", ".join(f"{maker} {count}" for maker, count in unread.most_common())
-        lines += ["", f"Sheets that could not be read this time, so nothing of them is counted: {makers}."]
+        lines += [
+            "",
+            "Sheets that could not be read this time, or whose site's terms refuse it, so nothing of them is counted:"
+            f" {makers}.",
+        ]
     text = "\n".join(lines)
     return text if len(text) <= MOST else text[:MOST].rsplit("\n", 1)[0] + "\n\nAnd more."
 

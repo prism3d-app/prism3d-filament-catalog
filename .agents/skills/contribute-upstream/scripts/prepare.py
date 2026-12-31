@@ -8,7 +8,8 @@ Run it in that checkout's own environment, whose schema and checks it uses:
 
 It fills empty fields, adds results of a kind the database has none of, and never changes a value the
 database has: where the two differ, the report says so. Where it links no sheet and we found one, the link
-goes with the values (``sources``). The report is written as ``report.json`` and
+goes with the values (``sources``). A sheet on a site whose terms refuse automated reading is not
+fetched (``terms``), so nothing of it is filled. The report is written as ``report.json`` and
 ``report.md``, whose tables go in the pull request.
 """
 
@@ -36,6 +37,7 @@ from entries import Sheet, entries_of, lacking, settings_of  # type: ignore[impo
 from ofd.enrich.verify import Fetcher, html_text, normalize, pdf_text  # type: ignore[import-not-found]
 from ofd.review.sustainability import verify_sourced  # type: ignore[import-not-found]
 from sources import FOUND, STORE, found_sheets, source_of  # type: ignore[import-not-found]
+from terms import honor  # type: ignore[import-not-found]
 
 SNAPSHOT = "https://api.openfilamentdatabase.org/json/all.json.gz"
 #: How the catalog's own collect names itself (catalog.web).
@@ -62,6 +64,7 @@ class Database:
     """The checkout, and where each filament of the published snapshot is in it."""
 
     def __init__(self, root: Path) -> None:
+        honor()  # before anything is fetched
         self.root = root
         filament, mechanical = (
             json.loads((root / f"schemas/{name}_schema.json").read_text(encoding="utf-8"))
