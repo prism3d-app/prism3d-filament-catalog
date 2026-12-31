@@ -143,3 +143,36 @@ terms = "https://bambulab.com/en/policies/page/store-tos"
 reviewed = "2026-12-31"
 verdict = "allowed"
 note = "Bambu Lab's document and image host for its stores. The store terms, last updated 28 October 2026, were read in a browser for the Prism3D hardware catalog, whose verdict this is: nothing on automated access or copying. 3.3(b) forbids circumventing the store's security, so a client it turns away is not disguised."
+
+[[site]]
+host = "amolen.com"
+terms = "https://www.amolen.com/policies/terms-of-service"
+reviewed = "2026-12-31"
+verdict = "refused"
+clause = '7: users may not use the site in a way that "Engages in unauthorized access, scraping, or data mining"'
+note = "Effective November 19, 2024, written for Amolen and not the stock text of its store platform. 8 forbids to reproduce, distribute or use any content without prior written permission. Its product pages are what the catalog reads, as it has no sheets. Its robots.txt allows them. Amolen has not been asked."
+
+[[site]]
+host = "siddament.com.au"
+terms = "https://siddament.com.au/policies/terms-of-service"
+reviewed = "2026-12-31"
+verdict = "refused"
+clause = '"Except with our prior written permission, you may not use automated systems - including crawlers, scrapers, bots or AI agents - to copy, harvest, index or reproduce any part of this site ... for building any dataset, price-tracking service or competing product catalogue"'
+note = "Written by Siddament, under its heading on the use of its content by AI systems, beside its store platform's stock clause. No sheet is linked on this host today. Siddament has not been asked."
+
+[[site]]
+host = "cdn.shopify.com"
+path = "/s/files/1/0685/9168/1815/"
+terms = "https://siddament.com.au/policies/terms-of-service"
+reviewed = "2026-12-31"
+verdict = "refused"
+clause = '"Except with our prior written permission, you may not use automated systems - including crawlers, scrapers, bots or AI agents - to copy, harvest, index or reproduce any part of this site ... for building any dataset, price-tracking service or competing product catalogue"'
+note = "A store's files on Shopify's host, which the terms do not name. That the store is Siddament's is judged from its files: every sheet the catalog knows here is Siddament's, by brand and by file name. Read as covered, the stricter reading. Siddament has not been asked."
+
+[[site]]
+host = "siraya.tech"
+terms = "https://siraya.tech/policies/terms-of-service"
+reviewed = "2026-12-31"
+verdict = "unconsidered"
+clause = 'Prohibited uses: "(i) to spam, phish, pharm, pretext, spider, crawl, or scrape"'
+note = "The stock terms of its store platform, with nothing of Siraya Tech's own on automated access. Its robots.txt allows the sheets' pages. Siraya Tech has not been asked."

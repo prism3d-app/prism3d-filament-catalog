@@ -280,3 +280,17 @@ name = "Fiberlogy Refill ABS"
 property = "heat_deflection_18"
 value = 100
 why = "Marked \"100*\" with nothing on the sheet to say what the mark means, and above the sheet's own Vicat softening temperature of 97 °C."
+
+[[left_out]]
+filament = "3993f267-2174-5379-a1f0-3be73e50baa7"
+name = "Amolen TPU"
+property = "flexural_strength"
+value = 35
+why = "Far too high for a plastic this flexible: its flexural modulus is 90 MPa on the same page."
+
+[[left_out]]
+filament = "b9adff88-430e-5403-855f-129c8f68e765"
+name = "Amolen Glow TPU"
+property = "flexural_strength"
+value = 33
+why = "Far too high for a plastic this flexible: its flexural modulus is 95 MPa on the same page."
