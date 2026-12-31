@@ -478,7 +478,7 @@ lists it (above).
 
 ### Publishing
 
-A `catalog-<version>` tag publishes the catalog to `ghcr.io/burdick-dev/filament-catalog` as an OCI
+A `catalog-<version>` tag publishes the catalog to `ghcr.io/prism3d-app/filament-catalog` as an OCI
 artifact of type `application/vnd.burdick-dev.filament-catalog.v10`. A version is `YYYY.M.R`, as
 Prism3D's are: the year and month in UTC, and the release's number within the month, from 0, such as
 `2027.1.0`. Every release is a stable one; there are no alphas. Catalogs were numbered 1, 2, 3… before
