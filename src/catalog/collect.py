@@ -15,7 +15,10 @@ is read again from its cached sheet with the readers and checks as they are now
 next run, not only the sheets due; and every sheet held back whole is read again from the cache
 (catalog.datasheets.refresh.reread_held), so a reader or OCR that came since reaches it as soon.
 ``--no-sheets`` fetches none and merges the records catalog.db has. An entry a source no longer lists
-is kept and marked with the day it went missing. ERRATA.md, beside catalog.db, is written from the
+is kept and marked with the day it went missing. A sheet whose site's terms refuse automated reading
+(site-terms.toml), or that its host's robots.txt disallows, is not fetched (catalog.datasheets.pdf);
+the run ends by naming the sites it fetched from whose terms no one has reviewed.
+ERRATA.md, beside catalog.db, is written from the
 catalog the run leaves (catalog.errata). A source whose snapshot drops more than a small
 share of the colors it gave before is refused, and nothing is written. A run that changes nothing but
 when things were checked commits nothing.
@@ -45,7 +48,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from catalog import errata
+from catalog import errata, site_terms
 from catalog.datasheets import refresh
 from catalog.datasheets.recheck import linked, recheck
 from catalog.datasheets.record import DatasheetRecord
@@ -278,7 +281,7 @@ def _collect(snapshots: Snapshots, today: str, path: str, sheets: Sheets | None)
             db.execute("rollback")
             raise
         if sheets is not None:
-            for line in summary(work.checked, done.refused):
+            for line in summary(work.checked, done.refused) + site_terms.report():
                 print(line)
         if done.dates_only:
             print("only when things were checked changed; nothing is committed")

@@ -21,6 +21,13 @@ that is asked as far apart as ``SLOW_SITES`` says. A site that answers "not now"
 again after the wait it names, at most ``MOST_WAIT`` seconds, ``RETRIES`` times; one still busy then
 is not asked again in this run, so a store that turns us away costs a run a few minutes, not one
 wait per page.
+
+Nothing is asked of a site against its word. Before each request, the first and each a redirect
+leads to, the address is looked up in site-terms.toml (catalog.site_terms) and in its host's
+robots.txt (catalog.robots): one whose site's terms refuse automated reading, or that its robots.txt
+disallows, is not fetched, and that is why, as a string. A host's robots.txt is asked for once in a
+run, in its site's turn; a ``Crawl-delay`` it names that is longer than the pause above is kept
+instead. A host no entry of site-terms.toml covers is fetched from, and noted for the run's end.
 """
 
 import email.utils
@@ -40,6 +47,7 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 import httpx
 import pdfplumber
 
+from catalog import robots, site_terms
 from catalog.datasheets.ocr import ocr_text
 from catalog.datasheets.page import is_page, page_text
 from catalog.web import MIB, MOST_DOWNLOADED, client, is_public
@@ -206,11 +214,15 @@ def _exchange(http: httpx.Client, ask: _Ask, redirects: bool, slow: bool = False
     """One request, paced, and what its answer comes to (:func:`_answer`): or why a site is not asked."""
     busy = _busy_site(ask)
     if busy is None:
+        refused = _refused(http, ask, slow)
+        if refused is not None:
+            return refused
         _pace(ask.at, slow)
         # Another site's worker may have found where this goes busy while this one waited its turn.
         busy = _busy_site(ask)
     if busy is not None:
         return busy
+    site_terms.fetched(ask.at)
     try:
         response = http.send(http.build_request("GET", ask.at), stream=True, follow_redirects=False)
     except httpx.HTTPError as error:
@@ -219,6 +231,17 @@ def _exchange(http: httpx.Client, ask: _Ask, redirects: bool, slow: bool = False
         return _answer(response, ask, redirects)
     finally:
         response.close()
+
+
+def _refused(http: httpx.Client, ask: _Ask, slow: bool) -> str | None:
+    """Why ``ask`` is not made, when its site's terms refuse automated reading (catalog.site_terms) or
+    its host's robots.txt disallows the address or could not be read (catalog.robots); ``None`` when
+    it may be. The terms are looked up first, so nothing at all is asked of a site that refuses. Where
+    a redirect led there, that is named."""
+    why = site_terms.refusal(ask.at) or robots.refusal(http, ask.at, lambda at: _pace(at, slow))
+    if why is None or not ask.hops:
+        return why
+    return f"a redirect to <{ask.at}> not followed: {why}"
 
 
 def _answer(response: httpx.Response, ask: _Ask, redirects: bool) -> bytes | str | _Ask:
@@ -340,13 +363,14 @@ def _host_key(url: str) -> str:
 
 def _pace(url: str, slow: bool = False) -> None:
     """Takes ``url``'s site's next turn, its pause (``SITE_PAUSE``, or ``slow``, the site's in
-    ``SLOW_SITES``) after the last one taken, and waits for it. Each host on a shared domain
-    (``_scope``) takes turns of its own, so one tenant does not hold up another."""
+    ``SLOW_SITES``; or the ``Crawl-delay`` of its host's robots.txt when that is longer) after the last
+    one taken, and waits for it. Each host on a shared domain (``_scope``) takes turns of its own, so
+    one tenant does not hold up another."""
     where = _scope(url)
     with _turns:
         now = clock()
         last = _asked.get(where)
-        pause = SLOW_SITES.get(where, SITE_PAUSE) if slow else SITE_PAUSE
+        pause = max(SLOW_SITES.get(where, SITE_PAUSE) if slow else SITE_PAUSE, robots.delay(url))
         turn = now if last is None else max(now, last + pause)
         _asked[where] = turn
     if turn > now:

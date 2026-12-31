@@ -11,6 +11,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from catalog import site_terms
 from catalog.datasheets.record import DatasheetRecord, as_record, reading
 from catalog.datasheets.targets import Snapshot
 from catalog.gather import main as gather
@@ -18,6 +19,7 @@ from catalog.guard import main as guard
 from catalog.publish import main as publish
 from catalog.scrape import main as scrape
 from catalog.storage.dolt import commit, open_catalog, put_record, read_committed
+from catalog.terms import main as terms
 from catalog.verify import main as verify
 from catalog.web import client
 from tests.helpers import pdf as make_pdf
@@ -194,6 +196,7 @@ def test_verify_distinguishes_passing_failed_and_unchecked_values(
     if case == "changed":
         assert re.search(rf"^ABS: fetched {re.escape(SHEET_URL)} in \d+\.\d s$", output, re.M)
         assert "the sheet has changed since it was read; scrape it again" in output
+        assert "\nterms: fetched from 1 sites with no reviewed terms in site-terms.toml: example.test\n" in output
         assert output.endswith("no value failed, but 1 quotes are unchecked, which is not a pass")
         assert re.fullmatch(r"0 sheets from the cache, 1 fetched \(\S+ 1 in \d+\.\d s\); .*", timing)
     elif case == "disagrees":
@@ -265,3 +268,122 @@ def test_scrape_rejects_an_unknown_brand_without_creating_a_catalog(
     with pytest.raises(SystemExit, match="no reader for Unknown Maker; known: Bambu Lab"):
         scrape()
     assert not Path("catalog.db").exists()
+
+
+def scraped_twice(
+    sheet: bytes,
+    snapshot: Snapshot,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    robots: str = "",
+    refused: bool = False,
+) -> tuple[str, list[str]]:
+    """Scrapes Bambu Lab's one sheet, then again once its site's robots.txt is ``robots`` or, ``refused``,
+    its terms are found to refuse. Answers what the second run said and what it asked for."""
+    path = Path("all.json")
+    path.write_text(json.dumps(snapshot), encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["catalog-scrape", str(path)])
+    served = {"robots": ""}
+    asked: list[str] = []
+
+    def maker(request: httpx.Request) -> httpx.Response:
+        asked.append(str(request.url))
+        if request.url.path == "/robots.txt":
+            return httpx.Response(200, text=served["robots"])
+        return httpx.Response(200, content=sheet)
+
+    serve(monkeypatch, maker)
+    scrape()
+    assert "Bambu Lab ABS: 1 results" in capsys.readouterr().out
+
+    # A new run: the site is asked for its robots.txt again, and has changed it; or its terms were read.
+    monkeypatch.setattr("catalog.robots._known", {})
+    monkeypatch.setattr(site_terms, "_unreviewed", set())
+    served["robots"] = robots
+    if refused:
+        entry = site_terms.Entry(
+            "example.test", "/", "https://example.test/terms", "2026-12-30", "refused", "read", "x"
+        )
+        monkeypatch.setattr(site_terms, "_entries", [entry])
+    del asked[:]
+    scrape()
+    return capsys.readouterr().out, asked
+
+
+def kept_with_an_erratum(sheet: bytes, why: str) -> None:
+    """The record read before is kept, and why its sheet was not fetched again is an erratum."""
+    with read_committed() as committed:
+        assert committed.db.execute("select filament_id, sha256 from sheet_reads").fetchall() == [
+            {"filament_id": FILAMENT, "sha256": hashlib.sha256(sheet).hexdigest()}
+        ]
+        assert committed.db.execute("select failure from sheet_checks").fetchall() == [{"failure": why}]
+    said = f"| `not_fetched` | not fetched: {why}; the values read from {SHEET_URL} on "
+    assert said in Path("ERRATA.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.usefixtures("workspace", "robots_asked")
+def test_scrape_does_not_fetch_a_sheet_its_robots_txt_disallows_and_keeps_its_record(
+    sheet: bytes, snapshot: Snapshot, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    output, asked = scraped_twice(sheet, snapshot, monkeypatch, capsys, robots="User-agent: *\nDisallow: /*.pdf$")
+    assert asked == ["https://example.test/robots.txt"]
+    assert "Bambu Lab ABS: not fetched (robots.txt disallows it); its record is kept" in output
+    assert f"failed: Bambu Lab ABS <{SHEET_URL}>: robots.txt disallows it" in output
+    kept_with_an_erratum(sheet, "robots.txt disallows it")
+
+
+@pytest.mark.usefixtures("workspace", "robots_asked")
+def test_scrape_does_not_fetch_a_sheet_whose_sites_terms_refuse_and_names_the_sites_no_one_reviewed(
+    sheet: bytes, snapshot: Snapshot, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = Path("all.json")
+    path.write_text(json.dumps(snapshot), encoding="utf-8")
+    output, asked = scraped_twice(sheet, snapshot, monkeypatch, capsys, refused=True)
+    why = "its site's terms refuse automated reading (site-terms.toml)"
+    assert asked == []
+    assert f"failed: Bambu Lab ABS <{SHEET_URL}>: {why}" in output
+    # Nothing was fetched from a site no one has reviewed.
+    assert "terms: fetched from" not in output
+    kept_with_an_erratum(sheet, why)
+
+
+@pytest.mark.usefixtures("workspace")
+def test_scrape_ends_by_naming_the_sites_fetched_from_with_no_reviewed_terms(
+    sheet: bytes, snapshot: Snapshot, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = Path("all.json")
+    path.write_text(json.dumps(snapshot), encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["catalog-scrape", str(path)])
+    serve(monkeypatch, lambda _: httpx.Response(200, content=sheet))
+    scrape()
+    assert "\nterms: fetched from 1 sites with no reviewed terms in site-terms.toml: example.test\n" in (
+        capsys.readouterr().out
+    )
+
+
+@pytest.mark.usefixtures("catalog_path")
+def test_terms_lists_the_unreviewed_sites_of_the_catalogs_sheets_and_exits_1_while_any_is(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("sys.argv", ["catalog-terms"])
+    with pytest.raises(SystemExit) as exited:
+        terms()
+    assert exited.value.code == 1
+    assert capsys.readouterr().out == (
+        f"unreviewed: example.test: 1 sheets, as <{SHEET_URL}>\n"
+        "1 of 1 sites have no reviewed terms in site-terms.toml\n"
+    )
+
+    entry = site_terms.Entry("example.test", "/", "https://example.test/terms", "2026-12-30", "allowed", "read")
+    monkeypatch.setattr(site_terms, "_entries", [entry])
+    with pytest.raises(SystemExit) as exited:
+        terms()
+    assert exited.value.code == 0
+    assert capsys.readouterr().out == "0 of 1 sites have no reviewed terms in site-terms.toml\n"
+
+    monkeypatch.setattr("sys.argv", ["catalog-terms", "--all"])
+    with pytest.raises(SystemExit):
+        terms()
+    assert capsys.readouterr().out == (
+        "allowed: example.test: 1 sheets; reviewed 2026-12-30\n0 of 1 sites have no reviewed terms in site-terms.toml\n"
+    )

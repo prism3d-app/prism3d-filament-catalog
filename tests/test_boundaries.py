@@ -8,7 +8,8 @@ change to storage stays in its own area.
   data sheet record, and imports neither an HTTP client nor SQLite.
 - ``storage``: the DoltLite catalog. It writes the merge's result.
 - ``export``: the published files, read from storage.
-- The shared modules at the root (``sources``, ``web``, ``collation``, ``jsontext``) import no area.
+- The shared modules at the root (``sources``, ``web``, ``robots``, ``site_terms``, ``collation``,
+  ``jsontext``) import no area.
 """
 
 import ast
@@ -26,8 +27,14 @@ PACKAGE = Path(catalog.__file__).parent
 
 #: What each area may import from the package, as module names or their prefixes.
 ALLOWED = {
-    "catalog.datasheets": ("catalog.datasheets", "catalog.web", "catalog.collation"),
-    "catalog.feeds": ("catalog.feeds", "catalog.sources", "catalog.web", "catalog.collation"),
+    "catalog.datasheets": (
+        "catalog.datasheets",
+        "catalog.web",
+        "catalog.robots",
+        "catalog.site_terms",
+        "catalog.collation",
+    ),
+    "catalog.feeds": ("catalog.feeds", "catalog.sources", "catalog.web", "catalog.robots", "catalog.collation"),
     "catalog.merge": (
         "catalog.merge",
         "catalog.sources",
@@ -48,6 +55,8 @@ ALLOWED = {
     "catalog.export": ("catalog.export", "catalog.storage", "catalog.sources", "catalog.jsontext"),
     "catalog.sources": (),
     "catalog.web": (),
+    "catalog.robots": ("catalog.web",),
+    "catalog.site_terms": (),
     "catalog.collation": (),
     "catalog.jsontext": (),
 }

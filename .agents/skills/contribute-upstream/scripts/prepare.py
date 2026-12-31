@@ -39,7 +39,7 @@ from sources import FOUND, STORE, found_sheets, source_of  # type: ignore[import
 
 SNAPSHOT = "https://api.openfilamentdatabase.org/json/all.json.gz"
 #: How the catalog's own collect names itself (catalog.web).
-AGENT = {"User-Agent": "prism3d-filament-catalog (+https://github.com/burdick-dev/prism3d-filament-catalog)"}
+AGENT = {"User-Agent": "prism3d-filament-catalog (+https://github.com/prism3d-app/prism3d-filament-catalog)"}
 
 
 #: Why a result is left out where the database has the property already.
