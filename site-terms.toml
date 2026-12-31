@@ -1,5 +1,5 @@
 # What each maker's site says of reading it automatically, as a person read its terms of use. A sheet or store
-# page on a site whose verdict is "refused" is never fetched. A site with no entry here is still fetched, and
+# page on a site whose verdict is "refused" is never fetched; one on an "unconsidered" site is. A site with no entry here is still fetched, and
 # every run names it at its end; `uv run catalog-terms` lists them all. Add an entry only after reading the
 # terms yourself: see "Robots.txt and terms of use" in the README.
 #
@@ -7,9 +7,11 @@
 #   path      only the addresses there that begin with this, for a maker's bucket on a file host many share
 #   terms     the address of the terms of use that were read
 #   reviewed  the day they were read
-#   verdict   allowed     nothing in them forbids automated reading
-#             permission  the maker gave permission: `recorded` says where that is kept
-#             refused     they forbid automated reading: `clause` quotes where, briefly
+#   verdict   allowed       nothing in them forbids automated reading
+#             permission    the maker gave permission: `recorded` says where that is kept
+#             unconsidered  wording against it that the maker did not write for the purpose, as a store
+#                           platform's stock clause or a limit to personal use: `clause` quotes it, briefly
+#             refused       the maker's own words forbid automated reading: `clause` quotes where, briefly
 #   note      what was found, and what was not
 
 [[site]]
@@ -53,3 +55,11 @@ reviewed = "2026-12-30"
 verdict = "refused"
 clause = '8.5: "Without prior permission from Snapmaker, no third party shall use website, product, or service data or information, including but not limited to copying, downloading, crawling, or mining, from the website, product, or service"'
 note = "Amazon's host, which answers 403 for robots.txt, so that forbids nothing. Every Snapmaker sheet the Open Filament Database links is in this bucket, named snapmaker.com, under /download/manual/. The terms name no host; 8.5 covers product data and information wherever Snapmaker serves it, so the bucket is read as covered, the stricter reading. Not checked: which page of Snapmaker's site links these files. Snapmaker has not been asked."
+
+[[site]]
+host = "elegoo.com"
+terms = "https://www.elegoo.com/pages/terms"
+reviewed = "2026-12-30"
+verdict = "refused"
+clause = '11.1(3): "Without the express written consent of ELEGOO, conducting any systematic or automated data collection activities (including but not limited to scraping, data mining, data extraction, data harvesting, AI training data scraping)"'
+note = 'The User Agreement effective September 18, 2026, written by ELEGOO for its "Website/Software/APP", not the stock text of a store platform. 11.4, "Content Scraping Prohibition", forbids automated access for machine learning besides. Covers the regional stores under elegoo.com, as eu.elegoo.com and fr.elegoo.com, where the sheets are product pages. Its robots.txt allows them. ELEGOO has not been asked.'
