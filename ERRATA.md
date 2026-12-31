@@ -10,7 +10,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 
 A filament with no color is not published, as a spool is matched to a color. It is published once a source lists one, so what is listed here is for that source: colors to add, or an entry to rename or merge.
 
-1357 values held back from 388 filaments' sheets: 56 failed a check, 14 doubted by its reader, 1287 excluded by a rule. 50 sheets held back whole, and 0 not fetched or read. 135 filaments with no colors.
+1357 values held back from 388 filaments' sheets: 56 failed a check, 14 doubted by its reader, 1287 excluded by a rule. 50 sheets held back whole, and 4 not fetched or read. 135 filaments with no colors.
 
 ## Summary
 
@@ -107,7 +107,7 @@ A filament with no color is not published, as a spool is matched to a color. It 
 | [Dancyn 3D Prints](#dancyn-3d-prints) | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
 | [Das Filament](#das-filament) | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | [Dremel](#dremel) | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
-| [ELEGOO](#elegoo) | 0 | 0 | 0 | 0 | 4 | 0 | 4 |
+| [ELEGOO](#elegoo) | 0 | 0 | 0 | 0 | 4 | 4 | 4 |
 | [Eryone](#eryone) | 86 | 6 | 0 | 80 | 1 | 0 | 0 |
 | [eSUN](#esun) | 42 | 2 | 0 | 40 | 0 | 0 | 1 |
 | [extrudr](#extrudr) | 31 | 3 | 0 | 28 | 0 | 0 | 0 |
@@ -4491,7 +4491,14 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 
 ## Sheets not fetched or read
 
-None.
+### ELEGOO
+
+| Filament | Sheet | Kind | Why |
+|---|---|---|---|
+| ASA-CF | <https://fr.elegoo.com/products/asa-cf> | `not_fetched` | not fetched: its site's terms refuse automated reading (site-terms.toml) |
+| PETG | <https://eu.elegoo.com/products/orangestorm-giga-large-3kg-filament> | `not_fetched` | not fetched: its site's terms refuse automated reading (site-terms.toml) |
+| PETG HF | <https://fr.elegoo.com/products/petg-hf> | `not_fetched` | not fetched: its site's terms refuse automated reading (site-terms.toml) |
+| PLA-CF | <https://elegoo.com/products/pla-cf-filament-1-75mm-black-1kg> | `not_fetched` | not fetched: its site's terms refuse automated reading (site-terms.toml); the values read from https://eu.elegoo.com/products/pla-cf-filament-1-75mm-black-1kg on 2026-12-18 are kept |
 
 ## Filaments with no colors
 
