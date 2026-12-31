@@ -83,17 +83,21 @@ class TestTheFile:
         entries = load(REPOSITORY / "site-terms.toml")
         assert entries
         assert all(each.clause and '"' in each.clause for each in entries if each.verdict == REFUSED)
-        # The makers whose terms were read when the file was begun.
-        refused = [url for url in SEEDED if (found := covering(url, entries)) is not None and found.verdict == REFUSED]
-        assert refused == SEEDED
+        refused = [
+            url for url in REFUSING if (found := covering(url, entries)) is not None and found.verdict == REFUSED
+        ]
+        assert refused == REFUSING
 
 
-#: A sheet at each place the Open Filament Database links Prusament's and Snapmaker's.
-SEEDED = [
+#: A sheet at each place the Open Filament Database links Prusament's, Snapmaker's and Anycubic's.
+REFUSING = [
     "https://www.prusa3d.com/file/3464616/prusament-petg-technical-data-sheet.pdf",
     "https://prusament.com/wp-content/uploads/2023/07/PETG_V0_ENG.pdf",
     "https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2024/05/bc8551ef-tds.pdf",
     "https://s3.us-west-2.amazonaws.com/snapmaker.com/download/manual/Snapmaker+ABS+Technical+Data+Sheet+V1.0.2.pdf",
+    "https://cdn.shopify.com/s/files/1/0245/5519/2380/files/ANYCUBIC_TDS_ASA_V3.0.pdf?v=1758535865",
+    "https://cdn.shopify.com/s/files/1/0685/7578/9245/files/ANYCUBIC_TDS_ABS_V3.0.pdf?v=1757562279",
+    "https://cdn.shopify.com/s/files/1/0698/1235/5357/files/ANYCUBIC_TDS_PETG_V3.0.pdf?v=1757584046",
 ]
 
 
