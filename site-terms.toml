@@ -63,3 +63,38 @@ reviewed = "2026-12-30"
 verdict = "refused"
 clause = '11.1(3): "Without the express written consent of ELEGOO, conducting any systematic or automated data collection activities (including but not limited to scraping, data mining, data extraction, data harvesting, AI training data scraping)"'
 note = 'The User Agreement effective September 18, 2026, written by ELEGOO for its "Website/Software/APP", not the stock text of a store platform. 11.4, "Content Scraping Prohibition", forbids automated access for machine learning besides. Covers the regional stores under elegoo.com, as eu.elegoo.com and fr.elegoo.com, where the sheets are product pages. Its robots.txt allows them. ELEGOO has not been asked.'
+
+[[site]]
+host = "anycubic.com"
+terms = "https://www.anycubic.com/en/termsService"
+reviewed = "2026-12-31"
+verdict = "refused"
+clause = '15.1(2): "crawlers, scripts, AI batch tools or other automated means to scrape, copy or mirror platform content in batches without written permission (applies to both commercial and non-commercial scenarios)"'
+note = 'Written by Anycubic, revised November 05, 2026. "Platform" is not defined; the terms cover its official websites and "the independent online store", read as store.anycubic.com. 6.3(3) forbids batch scraping of product parameters for commercial purposes, and 13.2 downloading content without prior written consent. No sheet is linked on this host today. Anycubic has not been asked.'
+
+[[site]]
+host = "cdn.shopify.com"
+path = "/s/files/1/0245/5519/2380/"
+terms = "https://www.anycubic.com/en/termsService"
+reviewed = "2026-12-31"
+verdict = "refused"
+clause = '15.1(2): "crawlers, scripts, AI batch tools or other automated means to scrape, copy or mirror platform content in batches without written permission (applies to both commercial and non-commercial scenarios)"'
+note = "A store's files on Shopify's host, which the terms do not name. That the store is Anycubic's is judged from its files: every sheet the catalog knows here is Anycubic's, by brand and by file name. Read as covered, the stricter reading. Anycubic has not been asked."
+
+[[site]]
+host = "cdn.shopify.com"
+path = "/s/files/1/0685/7578/9245/"
+terms = "https://www.anycubic.com/en/termsService"
+reviewed = "2026-12-31"
+verdict = "refused"
+clause = '15.1(2): "crawlers, scripts, AI batch tools or other automated means to scrape, copy or mirror platform content in batches without written permission (applies to both commercial and non-commercial scenarios)"'
+note = "A store's files on Shopify's host, which the terms do not name. That the store is Anycubic's is judged from its files: every sheet the catalog knows here is Anycubic's, by brand and by file name. Read as covered, the stricter reading. Anycubic has not been asked."
+
+[[site]]
+host = "cdn.shopify.com"
+path = "/s/files/1/0698/1235/5357/"
+terms = "https://www.anycubic.com/en/termsService"
+reviewed = "2026-12-31"
+verdict = "refused"
+clause = '15.1(2): "crawlers, scripts, AI batch tools or other automated means to scrape, copy or mirror platform content in batches without written permission (applies to both commercial and non-commercial scenarios)"'
+note = "A store's files on Shopify's host, which the terms do not name. That the store is Anycubic's is judged from its files: every sheet the catalog knows here is Anycubic's, by brand and by file name. Read as covered, the stricter reading. Anycubic has not been asked."
