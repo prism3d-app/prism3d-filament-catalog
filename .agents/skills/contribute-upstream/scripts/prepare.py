@@ -28,6 +28,7 @@ from clear import (  # type: ignore[import-not-found]
     below_least,
     conditioned,
     laid,
+    noted,
     other_sheet,
     settings_words,
     swapped_loads,
@@ -169,7 +170,9 @@ def fill(
             done["added"][name] = int(value) if whole else value
     theirs = has.get("mechanical") or []
     entries, left = entries_of(record, sheet, database.wrong)
-    done["entries"], other = lacking([laid(conditioned(entry, sheet.text), sheet.text) for entry in entries], theirs)
+    done["entries"], other = lacking(
+        [noted(laid(conditioned(entry, sheet.text), sheet.text)) for entry in entries], theirs
+    )
     done["left"] += left + [(each["property"], OTHER_VALUE, each["source_quote"]) for each in other]
     done["added"] = {name: value for name, value in done["added"].items() if (name, value) not in without}
     done["entries"] = [each for each in done["entries"] if (each["property"], each["value"]) not in without]
