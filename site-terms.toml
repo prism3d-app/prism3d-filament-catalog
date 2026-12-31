@@ -124,6 +124,23 @@ clause = 'Terms of Use, Copyright: "No part of this website may be copied, repro
 note = "The Terms of Use on that page, undated. A general limit on use: it says nothing of robots, crawling, scraping or automated access, and as worded forbids visiting the site as well. The robots.txt allows the sheets. FormFutura has not been asked."
 
 [[site]]
+host = "polymaker.com"
+terms = "https://shop.polymaker.com/policies/terms-of-service"
+reviewed = "2026-12-31"
+verdict = "unconsidered"
+clause = '10: "You may not copy, reproduce, distribute, modify, reverse engineer, or commercially exploit Site content without prior written permission"'
+note = 'Last updated "04/06/26". They cover "www.polymaker.com and any localized versions". A general limit on use: they say nothing of robots, crawling, scraping or automated access. No sheet is linked on this host today. Polymaker has not been asked.'
+
+[[site]]
+host = "cdn.shopify.com"
+path = "/s/files/1/0548/7299/7945/"
+terms = "https://shop.polymaker.com/policies/terms-of-service"
+reviewed = "2026-12-31"
+verdict = "unconsidered"
+clause = '10: "You may not copy, reproduce, distribute, modify, reverse engineer, or commercially exploit Site content without prior written permission"'
+note = "A store's files on Shopify's host, which the terms do not name. That the store is Polymaker's is judged from its files: every sheet the catalog knows here is of Polymaker or one of its product lines. A general limit on use, with nothing of automated access. Polymaker has not been asked."
+
+[[site]]
 host = "spectrumfilaments.com"
 terms = "https://shop.spectrumfilaments.com/eng-terms.html"
 reviewed = "2026-12-31"
