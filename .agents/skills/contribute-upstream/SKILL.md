@@ -11,7 +11,8 @@ prepare it, show it, and open it once they say so.
 The weekly [upstream workflow](../../../.github/workflows/upstream.yml) sends what is clear without anyone
 reading the sheets, from the operator's account and at the operator's request, with the terms accepted for it. It
 opens one pull request a maker, on its schedule ten a week at most, those with the most values first. It fills empty fields and
-adds results the database has none of, also of filaments sent before. What it was unsure of is in one issue, "Sheet
+adds results the database has none of, also of filaments sent before. It fetches nothing from a site that
+[site-terms.toml](../../../site-terms.toml) marks `refused`, so nothing of that maker is sent. What it was unsure of is in one issue, "Sheet
 values not sent to the Open Filament Database", which each run rewrites:
 
 - **To decide**: the operator says of each whether the sheet is right. A right one is sent by the steps below, as
