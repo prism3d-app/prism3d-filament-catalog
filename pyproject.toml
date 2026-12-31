@@ -30,6 +30,7 @@ catalog-triage = "catalog.triage:main"
 catalog-rebuild = "catalog.rebuild:main"
 catalog-quotes = "catalog.quotes:main"
 catalog-tidy = "catalog.tidy:main"
+catalog-terms = "catalog.terms:main"
 
 [dependency-groups]
 dev = [

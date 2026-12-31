@@ -129,3 +129,76 @@ def test_a_refusal_is_not_tried_again(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("catalog.feeds.download.time.sleep", lambda _: pytest.fail("a 404 was tried again"))
     with pytest.raises(httpx.HTTPStatusError):
         download.ofdb(client(httpx.MockTransport(lambda request: httpx.Response(404))))
+
+
+class TestRobots:
+    """A source's snapshot is not fetched against its host's robots.txt."""
+
+    def serving(self, robots: dict[str, str], hops: dict[str, str] | None = None) -> tuple[httpx.Client, list[str]]:
+        asked: list[str] = []
+
+        def page(request: httpx.Request) -> httpx.Response:
+            asked.append(str(request.url))
+            if request.url.path == "/robots.txt":
+                given = robots.get(request.url.host)
+                return httpx.Response(404) if given is None else httpx.Response(200, text=given)
+            if str(request.url) in (hops or {}):
+                return httpx.Response(302, headers={"location": (hops or {})[str(request.url)]})
+            return httpx.Response(200, content=b"snapshot")
+
+        return client(httpx.MockTransport(page)), asked
+
+    @pytest.mark.usefixtures("robots_asked")
+    def test_a_snapshot_it_allows_is_fetched_after_asking_once(self) -> None:
+        http, asked = self.serving({"source.test": "User-agent: *\nDisallow: /private/"})
+        with http:
+            assert download._get(http, "https://source.test/all.json") == b"snapshot"
+            assert download._get(http, "https://source.test/more.json") == b"snapshot"
+        assert asked == [
+            "https://source.test/robots.txt",
+            "https://source.test/all.json",
+            "https://source.test/more.json",
+        ]
+
+    @pytest.mark.usefixtures("robots_asked")
+    def test_one_it_disallows_stops_the_run_without_trying_again(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr("time.sleep", lambda _: pytest.fail("a refusal is not tried again"))
+        http, asked = self.serving({"source.test": "User-agent: *\nDisallow: /private/"})
+        with http, pytest.raises(download.Disallowed, match=r"private/all\.json: robots\.txt disallows it"):
+            download._get(http, "https://source.test/private/all.json")
+        assert asked == ["https://source.test/robots.txt"]
+
+    @pytest.mark.usefixtures("robots_asked")
+    def test_where_a_redirect_leads_is_asked_of_its_own_host(self) -> None:
+        hops = {"https://source.test/all.json": "https://files.test/kept/all.json"}
+        http, asked = self.serving({"files.test": "User-agent: *\nDisallow: /kept/"}, hops)
+        with (
+            http,
+            pytest.raises(download.Disallowed, match=r"https://files\.test/kept/all\.json: robots\.txt disallows"),
+        ):
+            download._get(http, "https://source.test/all.json")
+        assert asked == [
+            "https://source.test/robots.txt",
+            "https://source.test/all.json",
+            "https://files.test/robots.txt",
+        ]
+
+    def test_a_redirect_is_followed_or_is_the_answer_when_none_is_to_be(self) -> None:
+        hops = {"https://source.test/all.json": "/moved/all.json"}
+        http, asked = self.serving({}, hops)
+        with http:
+            assert download._get(http, "https://source.test/all.json") == b"snapshot"
+            assert asked == ["https://source.test/all.json", "https://source.test/moved/all.json"]
+            with pytest.raises(httpx.HTTPStatusError, match="302"):
+                download._get(http, "https://source.test/all.json", redirects=False)
+
+    def test_redirects_without_end_are_given_up(self) -> None:
+        asked: list[str] = []
+
+        def page(request: httpx.Request) -> httpx.Response:
+            asked.append(str(request.url))
+            return httpx.Response(302, headers={"location": f"/again/{len(asked)}"})
+
+        with client(httpx.MockTransport(page)) as http, pytest.raises(httpx.TooManyRedirects):
+            download._get(http, "https://source.test/all.json")
+        assert len(asked) == download.MOST_REDIRECTS + 1

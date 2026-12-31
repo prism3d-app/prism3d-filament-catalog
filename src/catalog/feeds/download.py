@@ -6,6 +6,10 @@
 
 Nothing is changed in them; the merge reads them. Each fetch has a budget, far above what the
 sources serve today, so a source gone wrong stops the run instead of filling the disk or running on.
+
+The sources' licenses let the catalog read them, so no site's terms are looked up for these
+(catalog.site_terms). Their hosts' robots.txt is honored all the same (catalog.robots), at the
+address given and wherever a redirect leads: a snapshot it disallows is not fetched, and the run stops.
 """
 
 import io
@@ -20,6 +24,7 @@ from typing import Any
 import httpx
 import yaml
 
+from catalog import robots
 from catalog.collation import collation_key
 from catalog.web import MIB, MOST_DOWNLOADED, client
 
@@ -43,8 +48,16 @@ RETRY_WAITS = (5.0, 15.0, 45.0)
 TRANSIENT = frozenset({429, 500, 502, 503, 504})
 
 
+#: The most redirects one fetch follows, as many as the client would by itself.
+MOST_REDIRECTS = 20
+
+
 class TooLarge(Exception):
     """A source that serves more than its budget allows."""
+
+
+class Disallowed(Exception):
+    """A source at an address its host's robots.txt does not let the catalog fetch."""
 
 
 def _get(http: httpx.Client, url: str, redirects: bool = True, most: int = MOST_DOWNLOADED) -> bytes:
@@ -70,14 +83,25 @@ def _get(http: httpx.Client, url: str, redirects: bool = True, most: int = MOST_
 
 
 def _get_once(http: httpx.Client, url: str, redirects: bool, most: int) -> bytes:
-    with http.stream("GET", url, follow_redirects=redirects) as response:
-        response.raise_for_status()
-        body = bytearray()
-        for chunk in response.iter_bytes():
-            body += chunk
-            if len(body) > most:
-                raise TooLarge(f"{url} is larger than {most // MIB} MiB")
-    return bytes(body)
+    """One try. Each redirect is followed here rather than by the client, so every address asked is
+    first looked up in its host's robots.txt."""
+    at = url
+    for _ in range(MOST_REDIRECTS + 1):
+        refused = robots.refusal(http, at)
+        if refused is not None:
+            raise Disallowed(f"{at}: {refused}")
+        with http.stream("GET", at, follow_redirects=False) as response:
+            if redirects and response.next_request is not None:
+                at = str(response.next_request.url)
+                continue
+            response.raise_for_status()
+            body = bytearray()
+            for chunk in response.iter_bytes():
+                body += chunk
+                if len(body) > most:
+                    raise TooLarge(f"{url} is larger than {most // MIB} MiB")
+            return bytes(body)
+    raise httpx.TooManyRedirects(f"{url}: more than {MOST_REDIRECTS} redirects", request=response.request)
 
 
 def _gunzip(data: bytes, most: int = MOST_UNPACKED) -> bytes:

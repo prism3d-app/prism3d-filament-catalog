@@ -35,7 +35,7 @@ import json
 from collections.abc import Mapping
 from contextlib import closing
 
-from catalog import errata
+from catalog import errata, site_terms
 from catalog.datasheets.checks import OfdbFilament
 from catalog.datasheets.readers import READERS
 from catalog.datasheets.refresh import UNCHANGED, Checked, Key, LastCheck, check_sheets
@@ -144,7 +144,7 @@ def _scrape(snapshot: Snapshot, brand: str, path: str | None) -> str | None:
         held = {record["filament"]: record for record in records(db)}
         checked = check_sheets(chosen, last_checks(db), by_id(snapshot), today, held=held)
         refused, changed = _write(db, checked)
-        for line in summary(checked, refused):
+        for line in summary(checked, refused) + site_terms.report():
             print(line)
         return commit(db, f"Read {brand}'s data sheets on {today}") if changed else None
 

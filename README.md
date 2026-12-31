@@ -112,7 +112,7 @@ its values still in the catalog, so `reason` ends by saying so, and from what sh
 | `kind` | The sheet | Such as |
 |---|---|---|
 | `sheet_held_back` | was held back whole, no value read from it, as `sheet_checks.held_back` records it | no text layer, a brochure for several products or a template no reader knows, its title another product's, a store page with no specifications |
-| `not_fetched` | could not be fetched when last checked (`sheet_checks.failure`) | a 404, a transfer that broke, a store that was busy |
+| `not_fetched` | could not be fetched when last checked (`sheet_checks.failure`) | a 404, a transfer that broke, a store that was busy, a robots.txt that disallows it, a site whose terms refuse automated reading |
 | `not_read` | was fetched, but its reader failed on it | a reader that raised on an odd layout |
 
 A check that fails keeps why the sheet was held back before, so one sheet may give both. A sheet that
@@ -549,6 +549,7 @@ uv run catalog-triage                                # sort the errata into what
 uv run catalog-rebuild                               # squash catalog.db to one commit after committing to it by hand
 uv run catalog-tidy                                  # drop our entries the Open Filament Database now has
 uv run catalog-quotes                                # check values.toml's quotes are still on their pages
+uv run catalog-terms                                 # list the sites of the catalog's sheets whose terms no one has reviewed
 uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest
 ```
 
@@ -650,6 +651,52 @@ is asked again after the wait its `Retry-After` names, at most a minute (10 s, t
 names none), twice; still busy then, it is a failure, and the site is not asked again in that run,
 directly or by a redirect (a host a redirect led to, only that host),
 so a store that turns the runner away costs a run a few minutes rather than a wait per page.
+
+**Robots.txt and terms of use.** Nothing is fetched from a site against its word, given two ways.
+
+*Its robots.txt*, read as [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309) has it
+(`src/catalog/robots.py`). Before a sheet, a store page or a source's snapshot is asked for, at the
+address given and at each a redirect leads to, its host's `/robots.txt` is fetched, once in a run for
+each scheme and host, through the same client, so it too connects only to public addresses. The
+rules read are those of the group that names `prism3d-filament-catalog`, the first word of the user
+agent every request sends, or else those of `*`. A rule matches the address's path and query from
+their start; `*` in it is any run of characters and `$` at its end the address's end, so
+`Disallow: /*.pdf` forbids every PDF; the longest rule that matches decides, and `Allow` wins a tie.
+A site that answers 4xx has no robots.txt, and forbids nothing. One that answers 5xx or 429, cannot
+be reached, redirects off HTTPS or more than five times could not be read, and nothing is fetched
+from that host for the rest of the run. A `Crawl-delay` longer than the pauses above is kept
+instead, up to a minute. A sheet its robots.txt disallows is not fetched: it is a failure,
+"robots.txt disallows it", listed at the end of the run and in ERRATA.md as any sheet not fetched
+is, and the record it had is kept. A source's snapshot it disallows stops the run. Python's own
+`urllib.robotparser` is not used: it knows neither `*` nor `$`, so it would fetch what
+`Disallow: /*.pdf` forbids. The product token has a digit in it, which the RFC's grammar for one
+does not allow, so a site's group names the catalog when its `User-agent` value begins with the
+whole token, whatever its case.
+
+*Its terms of use*, as a person read them: [site-terms.toml](site-terms.toml). No code reads a
+site's terms. Each `[[site]]` entry gives a `host` (it covers every host under it too, and with
+`path` only the addresses that begin with it, for a maker's bucket on a file host many share), the
+address of the `terms` that were read, the day they were `reviewed`, a `note`, and a `verdict`:
+
+| `verdict` | Means | Also gives | A run |
+|---|---|---|---|
+| `allowed` | the terms were read, and nothing in them forbids automated reading | | fetches |
+| `permission` | the maker gave permission | `recorded`: where that is kept, such as an issue or a pull request here | fetches |
+| `refused` | the terms forbid automated reading | `clause`: where, quoted briefly | never fetches: "its site's terms refuse automated reading", a failure as above, the record kept |
+
+A site with no entry is still fetched, so collecting did not stop the day this began, and each run
+of `catalog-collect`, `catalog-scrape` and `catalog-verify` names the hosts it fetched from that have
+none. `uv run catalog-terms` lists every such host of the sheets `catalog.db` knows, with how many
+sheets are there and one of them, the host with the most first (`--all` lists the reviewed ones
+too); it exits 1 while any is left. To review one: find the terms of use that govern the host the
+sheets are on, which for a file host or a CDN are the maker's own site's when they say they cover
+it; read them for what they say of crawlers, scraping, automated access and copying; then add an
+entry by pull request, quoting the clause for a `refused`, and saying in `note` what was and was not
+found, as when the sheets are on another host than the terms name. Where the terms refuse, ask the
+maker: once it agrees, the entry becomes `permission`, with where its answer is kept. The verdict of
+a site whose terms change is reviewed again. A sheet of a refused site already in `.cache/sheets`
+is still read from there; one that is not leaves its record's quotes unchecked by `catalog-verify`.
+The sources' own snapshots are not looked up: their licenses are what lets the catalog read them.
 
 The scheduled collect run fetches and reads the stale sheets of every brand with a reader, and reads the
 others again from its cache, so a changed reader reaches every sheet the cache holds in the next run
@@ -893,10 +940,11 @@ The package is `src/catalog`, in areas that depend on each other one way only
 | `export/` | the published files (`artifact`), the rows as JSON-LD (`jsonld`), ERRATA.md (`errata`), and the filaments held back for want of a color (`colorless`) | `storage` |
 
 `sources` (the sources, the order they win in, and the retired ones, whose rows are removed), `web` (the HTTP client),
+`robots` (what a site's robots.txt lets it fetch), `site_terms` (site-terms.toml),
 `collation` and `jsontext` are shared by every area. `context.jsonld` stays at the package's root:
 each published line names it there, at its release's tag.
 
-The commands, `scrape`, `verify`, `collect`, `guard`, `publish`, `gather`, `errata` and `triage`, are thin `argparse`
+The commands, `scrape`, `verify`, `collect`, `guard`, `publish`, `gather`, `errata`, `triage` and `terms`, are thin `argparse`
 entrypoints at the root that put the areas together. A new maker is a module in
 `datasheets/readers/`, its entry in `READERS` there, and its fixtures; a new open source is its typed
 records and download in `feeds/` and its offers in `merge/`.

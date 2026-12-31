@@ -15,7 +15,10 @@ from collections.abc import Iterable
 import httpcore
 import httpx
 
-USER_AGENT = "prism3d-filament-catalog (+https://github.com/burdick-dev/prism3d-filament-catalog)"
+#: The name the catalog asks under: the first word of the user agent every request sends, and the
+#: one a site's robots.txt is read for (catalog.robots).
+PRODUCT = "prism3d-filament-catalog"
+USER_AGENT = f"{PRODUCT} (+https://github.com/prism3d-app/prism3d-filament-catalog)"
 
 MIB = 1024 * 1024
 #: The most one download may be, a source's snapshot or a maker's sheet. The sources serve about

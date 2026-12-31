@@ -1,0 +1,55 @@
+# What each maker's site says of reading it automatically, as a person read its terms of use. A sheet or store
+# page on a site whose verdict is "refused" is never fetched. A site with no entry here is still fetched, and
+# every run names it at its end; `uv run catalog-terms` lists them all. Add an entry only after reading the
+# terms yourself: see "Robots.txt and terms of use" in the README.
+#
+#   host      the site, as example.com: the entry covers it and every host under it, as www.example.com
+#   path      only the addresses there that begin with this, for a maker's bucket on a file host many share
+#   terms     the address of the terms of use that were read
+#   reviewed  the day they were read
+#   verdict   allowed     nothing in them forbids automated reading
+#             permission  the maker gave permission: `recorded` says where that is kept
+#             refused     they forbid automated reading: `clause` quotes where, briefly
+#   note      what was found, and what was not
+
+[[site]]
+host = "prusa3d.com"
+terms = "https://www.prusa3d.com/page/general-terms-and-conditions-of-use-of-the-prusa-websites_231226/"
+reviewed = "2026-12-30"
+verdict = "refused"
+clause = 'Art. 9.1: "the user is obliged to refrain from any activities aimed at unauthorised copying, manual or automated extraction of the contents of the Websites including scraping"'
+note = 'The version in force from 20 April 2026. Art. 1.1 names "the domains prusa3d.com, printables.com, prusalab.cz and prusament.com" as the Websites. One Prusament sheet is linked at www.prusa3d.com/file/, which its robots.txt disallows too, as "Disallow: /*.pdf".'
+
+[[site]]
+host = "prusament.com"
+terms = "https://www.prusa3d.com/page/general-terms-and-conditions-of-use-of-the-prusa-websites_231226/"
+reviewed = "2026-12-30"
+verdict = "refused"
+clause = 'Art. 9.1: "the user is obliged to refrain from any activities aimed at unauthorised copying, manual or automated extraction of the contents of the Websites including scraping"'
+note = "Prusa Research's terms, which Art. 1.1 says cover prusament.com by name. Its own robots.txt disallows only /wp-admin/, so the sheets under /wp-content/uploads/ are refused by the terms alone."
+
+[[site]]
+host = "storage.googleapis.com"
+path = "/prusa3d-content-prod-14e8-wordpress-prusament-prod/"
+terms = "https://www.prusa3d.com/page/general-terms-and-conditions-of-use-of-the-prusa-websites_231226/"
+reviewed = "2026-12-30"
+verdict = "refused"
+clause = 'Art. 9.1: "the user is obliged to refrain from any activities aimed at unauthorised copying, manual or automated extraction of the contents of the Websites including scraping"'
+note = "Google's host, not a domain the terms name, and it serves no robots.txt (404). The bucket holds prusament.com's uploads: that site's own pages load their images from it, and the newer Prusament sheets are linked there. Read as the contents of the Websites, the stricter reading; Prusa Research has not been asked."
+
+[[site]]
+host = "snapmaker.com"
+terms = "https://www.snapmaker.com/terms-of-use"
+reviewed = "2026-12-30"
+verdict = "refused"
+clause = '8.5: "Without prior permission from Snapmaker, no third party shall use website, product, or service data or information, including but not limited to copying, downloading, crawling, or mining, from the website, product, or service"'
+note = 'Last updated June 10, 2026. 6.7.3 forbids "scripts, automated programs or any other methods or means (such as crawlers ...) to collect or copy data from Snapmaker products or services", and 8.6 any AI tool that crawls, copies or downloads. No sheet is linked on this host today; its robots.txt has no rules.'
+
+[[site]]
+host = "s3.us-west-2.amazonaws.com"
+path = "/snapmaker.com/"
+terms = "https://www.snapmaker.com/terms-of-use"
+reviewed = "2026-12-30"
+verdict = "refused"
+clause = '8.5: "Without prior permission from Snapmaker, no third party shall use website, product, or service data or information, including but not limited to copying, downloading, crawling, or mining, from the website, product, or service"'
+note = "Amazon's host, which answers 403 for robots.txt, so that forbids nothing. Every Snapmaker sheet the Open Filament Database links is in this bucket, named snapmaker.com, under /download/manual/. The terms name no host; 8.5 covers product data and information wherever Snapmaker serves it, so the bucket is read as covered, the stricter reading. Not checked: which page of Snapmaker's site links these files. Snapmaker has not been asked."

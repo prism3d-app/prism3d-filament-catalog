@@ -13,7 +13,10 @@ sheet.
 
 Each sheet fetched rather than taken from the cache is named as it is, with how long it took, and
 the run ends with where its time went: fetching, by site, reading and checking, and the pauses
-between fetches. Every line is written at once, so CI's log shows when each happened.
+between fetches. Before its outcome it names the sites fetched from whose terms no one has reviewed
+(site-terms.toml); a sheet on a site whose terms refuse automated reading, or that its robots.txt
+disallows, is not fetched, and so is unchecked unless the cache holds it. Every line is written at
+once, so CI's log shows when each happened.
 """
 
 from catalog.storage.dolt import read_committed, records  # isort: skip  (loads DoltLite first)
@@ -25,6 +28,7 @@ import time
 from collections import Counter
 from dataclasses import dataclass, field
 
+from catalog import site_terms
 from catalog.datasheets.checks import OfdbFilament, verdict
 from catalog.datasheets.pdf import cached, fetch_sheet, site_of
 from catalog.datasheets.readers import DOUBTS
@@ -121,6 +125,8 @@ def verify(snapshot: Snapshot, path: str | None = None, *, data_unchanged: bool 
         if fetched:
             time.sleep(PAUSE_SECONDS)
             timings.pausing += PAUSE_SECONDS
+    for line in site_terms.report():
+        print(line)
     if failed:
         print(f"{failed} problems" + (f", and {unchecked} quotes unchecked" if unchecked else ""))
         if data_unchanged:
