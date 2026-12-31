@@ -27,6 +27,7 @@ import threading
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypeGuard
 from urllib.parse import urlsplit
 
 PATH = Path("site-terms.toml")
@@ -85,6 +86,11 @@ def load(path: Path = PATH) -> list[Entry]:
     return entries
 
 
+def _is_text(value: object) -> TypeGuard[str]:
+    """Whether ``value`` is a text an entry may give: nonblank, printable, with no space around it."""
+    return isinstance(value, str) and bool(value) and value == value.strip() and value.isprintable()
+
+
 def _texts(row: dict[str, object], context: str) -> dict[str, str]:
     """An entry's keys and texts: only keys an entry has, each text nonblank, and every key it needs."""
     unknown = sorted(row.keys() - _KEYS)
@@ -92,7 +98,7 @@ def _texts(row: dict[str, object], context: str) -> dict[str, str]:
         raise ValueError(f"{context}: unknown {', '.join(unknown)}")
     given: dict[str, str] = {}
     for key, value in row.items():
-        if not isinstance(value, str) or not value or value != value.strip() or not value.isprintable():
+        if not _is_text(value):
             raise ValueError(f"{context}: expected nonblank {key}")
         given[key] = value
     missing = [key for key in _NEEDED if key not in given]
