@@ -10,7 +10,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 
 A filament with no color is not published, as a spool is matched to a color. It is published once a source lists one, so what is listed here is for that source: colors to add, or an entry to rename or merge.
 
-1357 values held back from 388 filaments' sheets: 56 failed a check, 14 doubted by its reader, 1287 excluded by a rule. 50 sheets held back whole, and 4 not fetched or read. 135 filaments with no colors.
+1357 values held back from 388 filaments' sheets: 56 failed a check, 14 doubted by its reader, 1287 excluded by a rule. 51 sheets held back whole, and 4 not fetched or read. 135 filaments with no colors.
 
 ## Summary
 
@@ -101,7 +101,7 @@ A filament with no color is not published, as a spool is matched to a color. It 
 | [Anycubic](#anycubic) | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
 | [Arianeplast](#arianeplast) | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | [AURAPOL](#aurapol) | 1 | 0 | 0 | 1 | 1 | 0 | 0 |
-| [Bambu Lab](#bambu-lab) | 5 | 1 | 0 | 4 | 1 | 0 | 0 |
+| [Bambu Lab](#bambu-lab) | 5 | 1 | 0 | 4 | 2 | 0 | 0 |
 | [Cai Lab](#cai-lab) | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | [COEX 3D](#coex-3d) | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | [Dancyn 3D Prints](#dancyn-3d-prints) | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
@@ -4357,6 +4357,7 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 | Filament | Sheet | Why |
 |---|---|---|
 | PLA Lite | <https://www.bigdipper.com.ar/File/hojas-de-datos/BL-A18-D0-1.75-1000-SPL.pdf> | not a template this reader knows; held back |
+| TPU 75A | <https://store.bblcdn.eu/s8/default/6c98f7913de24007b54cb75052cd39b5/Bambu_TPU_75A-TDS.pdf> | not a template this reader knows; held back |
 
 ### ELEGOO
 
