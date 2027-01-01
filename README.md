@@ -303,6 +303,34 @@ range, not a default. [type-references.toml](type-references.toml) lists the pro
 [Mechanical type references](docs/mechanical-type-references.md) says which count, and why there is none
 for hardness. `catalog.sqlite` does not carry it yet.
 
+### Abrasiveness
+
+`color_abrasiveness` says whether a color's filament wears the nozzle, and on what basis
+([#354](https://github.com/prism3d-app/prism3d-filament-catalog/issues/354),
+[ARCH-0006](https://github.com/prism3d-app/prism3d-architecture/blob/main/docs/adr/0006-filament-abrasiveness.md)).
+No row means unknown, and no answer is a measurement.
+
+| `abrasive` | `basis` | Means |
+|---|---|---|
+| 1 | `maker`, `database` | `source` says it is abrasive |
+| 0 | `maker`, `database` | `source` says it is not. None does yet: no database says so, and no data sheet is read for it |
+| 1 | `rule` | expected to be: it is filled with wood, carbon fiber, glass, stone, metal or glow powder |
+| 0 | `rule` | expected not to be: its base plastic is identified, and nothing suggests a filler |
+
+- **A source's word beats the rule.** Sources that disagree give no answer, a maker and a database too.
+- **Each source's word is merged on its own,** not from `colors.traits`, which is one source's list. A
+  missing trait says nothing, nor does one a variant turns off.
+- **The rule goes by traits** such as `contains_wood` and `glow`, and by the filament's type when a name
+  says the filler too. Only looking like stone, wood or metal is unknown. So are matte filament, nylon,
+  glitter, conductive, ceramic and other additives until they are reviewed.
+- **An entry that may be another product's counts for nothing.** OpenPrintTag's "ABS CF Black" can be
+  matched to a plain "ABS Black"; such a color is unknown.
+- **A color no source lists any more** keeps what was last said of it.
+
+`rule` is the rule's id and version, `abrasiveness/1`
+(`src/catalog/merge/abrasiveness.py`). A change to what it answers is a new version.
+[tests/fixtures/color-abrasiveness.sql](tests/fixtures/color-abrasiveness.sql) has a color for each case.
+
 ### Tables
 
 | Table | One row per | Holds |
@@ -314,6 +342,7 @@ for hardness. `catalog.sqlite` does not carry it yet.
 | `color_aliases` | id another source gives a color | `alias`, `color_id`, `source`, `missing_since` |
 | `color_names` | reviewed display name for a color and locale | `color_id`, `locale`, `name`, `provenance` (`manufacturer` or `catalog_translation`), `url` |
 | `color_swatches` | reviewed display swatch for a named color with no sourced HEX | `color_id`, `hex` (approximate `#RRGGBB`, display only) |
+| `color_abrasiveness` | color known or expected to be abrasive, or not (above) | `color_id`, `abrasive` (1 or 0), `basis` (`maker`, `database` or `rule`), `source` or `rule` (whichever gives the answer), `url` and `quote` (where the source says so, when it gives them) |
 | `sizes` | way a color is sold | keyed by `color_id`, `diameter`, `refill`, `weight`; `empty_spool_weight`, `barcode`, `sku`, `spool_outer_diameter`, `spool_width`, `spool_hole_diameter`, `sources`, `missing_since` |
 | `store_links` | store selling a size | the size's key, `store`, `url`, `product_id` (the store's own id, when a source gives it), `source` |
 | `measurements` | test result of a filament | `filament_id`, `position`, `property`, `direction`, `value` (null for a range or a bound), `plus_minus`, `unit`, `standard`, `source`, `low` and `high` (a range's ends, or a bound's one), `approximate` (1 for "~160 °C"), `made` (`printed`, `moulded`, `annealed`, or null when the source does not say, or the result does not depend on its test piece) |
@@ -481,7 +510,7 @@ lists it (above).
 ### Publishing
 
 A `catalog-<version>` tag publishes the catalog to `ghcr.io/prism3d-app/filament-catalog` as an OCI
-artifact of type `application/vnd.burdick-dev.filament-catalog.v10`. A version is `YYYY.M.R`, as
+artifact of type `application/vnd.prism3d.filament-catalog.v11`. A version is `YYYY.M.R`, as
 Prism3D's are: the year and month in UTC, and the release's number within the month, from 0, such as
 `2027.1.0`. Every release is a stable one; there are no alphas. Catalogs were numbered 1, 2, 3… before
 that, and the first four were named for their date, such as `2026.12.12.4`; Prism3D's Dependabot ignores
@@ -527,7 +556,9 @@ breakaway supports by the material they support (PLA-S), not as PVA. Version 8 a
 labelled with how they were made (`measurements.made`), and results given as a range, a bound or an
 approximate value (`measurements.low`, `high`, `approximate`, with `value` null for a range or a
 bound). Version 10 adds `color_names` and `color_swatches` for reviewed localized display names and
-display-only swatches.
+display-only swatches. Version 11 adds `color_abrasiveness`, and is the first named
+`vnd.prism3d` rather than `vnd.burdick-dev`. Only `catalog.sqlite` carries the abrasiveness, not the
+JSON-LD lines.
 
 `uv run catalog-gather dist/datasheets.json` gathers every data sheet record into one file:
 `{version, license, records}`. [schema/record.schema.json](schema/record.schema.json) describes a

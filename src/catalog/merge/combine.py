@@ -9,9 +9,11 @@ so later sources match it instead of adding it again.
 from dataclasses import dataclass, field
 
 from catalog.merge import matching, supports
+from catalog.merge.abrasiveness import TRAIT as ABRASIVE
+from catalog.merge.abrasiveness import filled, names_filler
 from catalog.merge.ids import id
 from catalog.merge.matching import Words
-from catalog.merge.model import Brand, Color, Filament, add_size
+from catalog.merge.model import AbrasiveStatement, Brand, Color, Filament, add_size
 from catalog.merge.offers import Offer
 
 
@@ -44,6 +46,8 @@ class _Index:
         self.materials: dict[int, str] = {}
         #: Each filament's name, by its place.
         self.names: dict[int, str] = {}
+        #: What the entries a source has for a color are, by the color's id and the source.
+        self.entries: dict[tuple[str, str], set[str]] = {}
         for at, filament in enumerate(filaments):
             self.shelve(at, filament)
             for color_at in range(len(filament.colors)):
@@ -83,12 +87,25 @@ class _Index:
             return False
         at, color_at = found
         _give(filaments[at], color_at, offer)
+        self._tell_filled(filaments[at], filaments[at].colors[color_at], offer)
         # The offer can give a color its first hex; later offers are matched against it.
         for known in self.brands[key].colors:
             if (known.filament, known.color) == (at, color_at):
                 known.hex = filaments[at].colors[color_at].hex
                 break
         return True
+
+    def _tell_filled(self, filament: Filament, color: Color, offer: Offer) -> None:
+        """Marks the offer's source unclear about a color while its entries for it may be another
+        product's. An offer is matched by the words and hex it shares, so a plain "ABS Black" can take in
+        both "ABS CF Black" and "ABS Black". A filled entry whose filler the color's names say too is the
+        color's own; one whose filler they lack may not be, nor one of several that are not all filled."""
+        entries = self.entries.setdefault((color.id, offer.source), set())
+        entries.add(_entry(filament, color, offer))
+        if _OWN not in entries and (_OTHER in entries or {_FILLED, _PLAIN} <= entries):
+            color.abrasive_unclear.add(offer.source)
+        else:
+            color.abrasive_unclear.discard(offer.source)
 
     def find(self, key: str, offer: Offer) -> tuple[int, int] | None:
         """The color an offer is: the same words, or one's words within the other's and a close hex.
@@ -165,6 +182,22 @@ class _Index:
         color_at = len(filament.colors) - 1
         self.know(filaments, home, color_at)
         return color_at
+
+
+#: What a source's entry is to the color it was matched to: a plain product; a filled one; a filled one
+#: whose filler the color's own names say too; or one whose filler they lack.
+_PLAIN, _FILLED, _OWN, _OTHER = "plain", "filled", "own", "other"
+
+
+def _entry(filament: Filament, color: Color, offer: Offer) -> str:
+    if not filled(offer.color.traits):
+        return _PLAIN
+    fillers = {word for word in offer.words if names_filler(word)} - {"filled"}
+    own = matching.words([filament.name, filament.material, color.name], filament.brand.name)
+    if fillers and fillers <= own:
+        return _OWN
+    # A color added from this very offer is its product, whatever its names leave out.
+    return _FILLED if not fillers or offer.id == color.id else _OTHER
 
 
 #: Farther than any two hexes are, so a color without one is matched last.
@@ -246,5 +279,7 @@ def _give(filament: Filament, color_at: int, offer: Offer) -> None:
     color.ral = sources.fill("ral", color.ral, shade.ral, source)
     color.pantone = sources.fill("pantone", color.pantone, shade.pantone, source)
     color.traits = sources.fill_list("traits", color.traits, shade.traits, source)
+    if ABRASIVE in shade.traits:
+        color.abrasive.append(AbrasiveStatement(source, True))
     for size in offer.sizes:
         add_size(color.sizes, size)

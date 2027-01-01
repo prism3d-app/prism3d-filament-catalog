@@ -183,6 +183,17 @@ def add_size(sizes: list[Size], offered: Size) -> None:
             size.stores.append(link)
 
 
+@dataclass(frozen=True)
+class AbrasiveStatement:
+    """A source's own word on whether a color's filament is abrasive (catalog.merge.abrasiveness)."""
+
+    source: str
+    abrasive: bool
+    #: Where it says so, and its words, when the source gives them.
+    url: str | None = None
+    quote: str | None = None
+
+
 @dataclass
 class Color:
     id: str
@@ -203,6 +214,11 @@ class Color:
     pantone: str | None = None
     #: Such as ``silk``, in the source's own words.
     traits: list[str] = field(default_factory=list)
+    #: What each source says of whether it is abrasive, kept apart from ``traits``, which are one source's.
+    abrasive: list[AbrasiveStatement] = field(default_factory=list)
+    #: The sources whose entries for it may be another product's, filled where it is plain or plain
+    #: where it is filled, so nothing they say of its being abrasive can be taken.
+    abrasive_unclear: set[str] = field(default_factory=set)
     discontinued: bool = False
     sizes: list[Size] = field(default_factory=list)
     sources: Sources = field(default_factory=Sources)

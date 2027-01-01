@@ -157,6 +157,21 @@ TABLES = [
         ["color_id"],
         kept=False,
     ),
+    # Whether a color is abrasive, and on what basis (catalog.merge.abrasiveness). No row means unknown.
+    Table(
+        "color_abrasiveness",
+        [
+            ("color_id", "text not null"),
+            ("abrasive", "integer not null"),
+            ("basis", "text not null"),
+            ("source", "text"),
+            ("rule", "text"),
+            ("url", "text"),
+            ("quote", "text"),
+        ],
+        ["color_id"],
+        kept=False,
+    ),
     Table(
         "sizes",
         [

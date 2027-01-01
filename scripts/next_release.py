@@ -21,7 +21,8 @@ _calendar = re.compile(r"catalog-([1-9][0-9]{3})\.([1-9]|1[0-2])\.(0|[1-9][0-9]*
 # Catalogs were numbered 1, 2, 3… before they had calendar versions, and named for their date and the
 # day's count (catalog-2026.12.12.4) before that. Those four-part ones are never the last release.
 _numbered = re.compile(r"catalog-([1-9][0-9]*)")
-_artifact_type = re.compile(r"application/vnd\.burdick-dev\.filament-catalog\.v[0-9]+")
+# Versions to 10 were published under burdick-dev, the repository's owner before prism3d-app.
+_artifact_type = re.compile(r"application/vnd\.(?:burdick-dev|prism3d)\.filament-catalog\.v[0-9]+")
 
 
 class FormatChanged(Exception):

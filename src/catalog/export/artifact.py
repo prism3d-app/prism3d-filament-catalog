@@ -29,6 +29,7 @@ from catalog.export.colorless import PUBLISHED_FILAMENTS, PUBLISHED_ROWS
 from catalog.jsontext import dumps, loads
 from catalog.sources import RETIRED, attribution
 from catalog.storage import color_display, plain
+from catalog.storage.abrasiveness import check_abrasiveness
 from catalog.storage.compare import resolving as _resolving
 from catalog.storage.dolt import Connection, rows
 from catalog.storage.sql import select_columns
@@ -156,6 +157,7 @@ def plain_copy(db: Connection, path: str) -> None:
         )
     color_display.check_names(db)
     color_display.check_swatches(db)
+    check_abrasiveness(db)
     plain.write(path, tables, SCHEMA)
 
 

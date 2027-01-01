@@ -11,7 +11,9 @@ from catalog.datasheets.record import MATERIAL_PROPERTIES, were_annealed
 from catalog.feeds import ofdb as feed
 from catalog.feeds.ofdb import Snapshot
 from catalog.merge import matching, supports
+from catalog.merge.abrasiveness import TRAIT as ABRASIVE
 from catalog.merge.model import (
+    AbrasiveStatement,
     Brand,
     Color,
     Drying,
@@ -190,6 +192,8 @@ def _color(variant: feed.Variant, sizes: dict[str, list[feed.Size]], links: dict
     color.pantone = sources.fill("pantone", color.pantone, standards.get("pantone"), OFDB)
     traits = sorted(name for name, set in (variant.get("traits") or {}).items() if set is True)
     color.traits = sources.fill_list("traits", color.traits, traits, OFDB)
+    # Only ``true`` says anything: a variant's ``false`` may just turn off a trait its filament passes down.
+    color.abrasive = [AbrasiveStatement(OFDB, True)] * (ABRASIVE in traits)
     return color
 
 
