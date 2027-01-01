@@ -111,9 +111,9 @@ note = 'The terms of www.sunlu.com, last updated March 10, 2026, written for the
 host = "novtau.com"
 terms = "https://novtau.com/terms"
 reviewed = "2026-12-31"
-verdict = "refused"
-clause = 'Acceptable use and restrictions: "Other automated collection, reproduction, training use, resale, or redistribution of substantial site content requires prior written permission unless applicable law provides otherwise"'
-note = 'Effective 2026-09-04, written for the site. "Substantial" is not defined; reading every data sheet is taken as that, the stricter reading. Its robots.txt allows the sheets. NOVTAU also offers a specifications dataset under CC BY 4.0 (https://novtau.com/technical-documents), which the catalog does not read. NOVTAU has not been asked.'
+verdict = "permission"
+recorded = "https://github.com/prism3d-app/prism3d-filament-catalog/issues/351"
+note = 'The terms, effective 2026-09-04, ask for prior written permission for "automated collection", which NOVTAU gave by email: to fetch its public data sheets on a polite schedule, such as once a month with pauses, as prism3d-filament-catalog, and to publish their values here and in the Open Filament Database. It asks that source links are kept and that mechanical and thermal figures are marked "Typical values": the catalog has none of its results today. It recommends its feeds, as https://novtau.com/downloads/novtau-specs.json (CC BY 4.0), which the catalog does not read.'
 
 [[site]]
 host = "formfutura.com"

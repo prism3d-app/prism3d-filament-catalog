@@ -210,7 +210,8 @@ at those sent before, so a value goes once a rule or a link makes it clear. A sh
 database does not link has its link sent with its values. Amolen's and ELEGOO's values are from their stores' product
 pages, which they cite and do not link as sheets. Those the operator decided against are in
 [left-out.toml](left-out.toml). A sheet on a site that [site-terms.toml](site-terms.toml) marks `refused` is not
-fetched, so nothing of it is sent. The workflow needs an environment named `upstream`, limited to `main`, with the secret
+fetched, so nothing of it is sent. One marked `permission` is asked under the catalog's own name, with pauses, and by a
+scheduled run only in the first week of a month. The workflow needs an environment named `upstream`, limited to `main`, with the secret
 `UPSTREAM_TOKEN`: a classic token of the operator's with only the `public_repo` scope, since GitHub's narrower tokens
 cannot open a pull request on a repository their owner is no member of. Started by hand, it opens nothing unless
 `dry-run` is turned off, and then one pull request unless `most` says more, or none if it is 0. `maker` names the one to send. The scheduled run

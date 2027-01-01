@@ -8,7 +8,8 @@ table says "Batch COA / test data on request".
 
 PETG Basic's sheet gives printed pieces' results, each row both directions as a range and its
 average, "X-Y 40.5–41.5 MPa (avg 41.0 MPa) · Z 22.7–23.5 MPa (avg 23.1 MPa)", and the base resin's
-values in a sentence: they are listed under ``unparsed``, not read.
+values in a sentence: they are listed under ``unparsed``, not read. NOVTAU's permission (site-terms.toml) asks
+that its mechanical and thermal figures are marked "Typical values": do that first if they are ever read.
 """
 
 import re
