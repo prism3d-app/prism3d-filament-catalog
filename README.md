@@ -68,7 +68,10 @@ brands by their letters and digits, without a last word "3D", "Filament" or "Fil
 "eSUN"; "Raise3D" keeps its "3D"); colors by the words of their material, product and color names
 (lower case, "grey" as "gray", without the brand's words or words such as "filament" and "1.75mm"),
 or by one's words being within the other's and their hexes within 60 of each other, summed over the
-three channels. A color that matches nothing is added to the filament whose name it fits best, or to
+three channels. Two more rules keep products apart however close their names and hexes are. One filled
+with carbon or glass fiber, wood or glow powder is only matched to one filled with the same, as either's
+name or traits say: "ABS CF Black" is not "ABS Black". And two entries one source names differently, such
+as its "Matte Black" and "Black", are never matched to each other. A color that matches nothing is added to the filament whose name it fits best, or to
 a new filament. A brand the Open Filament Database lists with no filaments still takes another
 source's filaments of it. The ids of what only another source has are made from the brand's whole
 name, so the ending dropped for matching changes none. eSUN is named "eSUN", as it names itself,
@@ -323,8 +326,9 @@ No row means unknown, and no answer is a measurement.
 - **The rule goes by traits** such as `contains_wood` and `glow`, and by the filament's type when a name
   says the filler too. Only looking like stone, wood or metal is unknown. So are matte filament, nylon,
   glitter, conductive, ceramic and other additives until they are reviewed.
-- **An entry that may be another product's counts for nothing.** OpenPrintTag's "ABS CF Black" can be
-  matched to a plain "ABS Black"; such a color is unknown.
+- **An entry that may be another product's counts for nothing.** Most such entries are
+  kept apart when sources are matched (above). Where OpenPrintTag's "ABS Kevlar Black" is still matched to
+  a plain "ABS Black", that color is unknown.
 - **A color no source lists any more** keeps what was last said of it.
 
 `rule` is the rule's id and version, `abrasiveness/1`

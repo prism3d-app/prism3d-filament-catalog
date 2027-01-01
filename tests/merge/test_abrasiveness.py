@@ -88,13 +88,13 @@ def test_openprinttags_word_is_kept_though_the_other_databases_traits_are_shown(
 
 @pytest.mark.parametrize("turned", [False, True])
 def test_a_plain_color_matched_to_a_filled_product_too_is_unclear(turned: bool) -> None:
-    both = [entry("abs cf black", "abrasive", "contains_carbon_fiber"), entry("abs black")]
+    both = [entry("abs kevlar black", "abrasive", "contains_kevlar"), entry("abs black")]
     color = merged("Black", *(reversed(both) if turned else both))
     assert color.abrasive_unclear == {OPENPRINTTAG}
     # With the filled one alone it is no clearer, for the color's names say no filler.
     assert merged("Black", both[0]).abrasive_unclear == {OPENPRINTTAG}
     # A color whose names say it is the filled one's, whatever else is matched to it.
-    assert merged("CF Black", *(reversed(both) if turned else both)).abrasive_unclear == set()
+    assert merged("Kevlar Black", *(reversed(both) if turned else both)).abrasive_unclear == set()
 
 
 def test_entries_that_name_no_filler_are_unclear_only_when_some_are_abrasive_and_some_say_nothing() -> None:
