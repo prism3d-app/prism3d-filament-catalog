@@ -91,7 +91,8 @@ def test_the_sheets_are_fetched_only_once_the_terms_are_honored() -> None:
 def test_a_site_with_permission_is_asked_by_our_name_and_with_pauses(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    web, waited = Web(), []
+    web = Web()
+    waited: list[float] = []
     _on(web, monkeypatch, tmp_path)
     monkeypatch.delenv("GITHUB_EVENT_NAME", raising=False)
     monkeypatch.setattr(terms.time, "monotonic", lambda: 100.0)
