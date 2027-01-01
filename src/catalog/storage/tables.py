@@ -28,6 +28,7 @@ from catalog.merge.maker import errata_of
 from catalog.merge.model import Color, Erratum, Filament, Size
 from catalog.sources import CREDITED, OFDB, RETIRED
 from catalog.storage import color_display, type_references
+from catalog.storage.abrasiveness import abrasiveness_rows
 from catalog.storage.dolt import Connection, rows
 from catalog.storage.schema import BY_NAME
 from catalog.storage.sheet_errata import KINDS as SHEET_KINDS
@@ -349,6 +350,13 @@ def write(db: Connection, merged: Merged, today: str) -> Written:
     _give_up_aliased(db, counts)
     # After the aliases are given up: a filament whose last color became one is then empty too.
     _count_removed(counts, drop_emptied(db))
+    counts["color_abrasiveness"] = _put(
+        db,
+        "color_abrasiveness",
+        [name for name, _ in BY_NAME["color_abrasiveness"].columns],
+        list(abrasiveness_rows(db, {color.id: color for _, color in colors})),
+        today,
+    )
     # Every source a row names, those kept from earlier runs included, so the credits match the data.
     used = {*merged.used, OFDB, *_named(db)}
     counts["sources"] = _put(
@@ -517,7 +525,8 @@ def _named(db: Connection) -> set[str]:
            union select value from colors, json_each(colors.sources)
            union select value from sizes, json_each(sizes.sources)
            union select source from color_aliases union select source from store_links
-           union select source from measurements union select source from errata""",
+           union select source from measurements union select source from errata
+           union select source from color_abrasiveness""",
     )
     return {str(row["source"]) for row in named if row["source"] is not None}
 

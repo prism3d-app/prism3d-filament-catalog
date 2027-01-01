@@ -71,6 +71,8 @@ def test_an_unchanged_catalog_is_due_nothing(repo: Path) -> None:
     [
         (SCHEMA, "CREATE TABLE brands (id, name);"),
         (PUBLISH, "--artifact-type application/vnd.burdick-dev.filament-catalog.v10"),
+        (PUBLISH, "--artifact-type application/vnd.prism3d.filament-catalog.v10"),
+        (PUBLISH, "--artifact-type application/vnd.prism3d.filament-catalog.v9"),
     ],
 )
 def test_a_changed_format_is_left_to_a_person(repo: Path, path: str, text: str) -> None:
@@ -84,6 +86,17 @@ def test_a_publish_change_that_keeps_the_format_is_released(repo: Path) -> None:
     commit(repo, CATALOG, "second")
     commit(repo, PUBLISH, "# faster\n--artifact-type application/vnd.burdick-dev.filament-catalog.v9")
     assert next_tag(repo, TODAY) == "catalog-2027.1.0"
+
+
+def test_the_daily_release_goes_on_once_the_renamed_type_is_released(repo: Path) -> None:
+    renamed = "--artifact-type application/vnd.prism3d.filament-catalog.v11"
+    commit(repo, PUBLISH, renamed)
+    git(repo, "tag", "-a", "catalog-2027.1.0", "-m", "by hand", "--no-sign")
+    commit(repo, CATALOG, "second")
+    assert next_tag(repo, TODAY) == "catalog-2027.1.1"
+    commit(repo, PUBLISH, renamed.replace("v11", "v12"))
+    with pytest.raises(FormatChanged):
+        next_tag(repo, TODAY)
 
 
 def test_missing_tags_stop_the_run(tmp_path: Path) -> None:

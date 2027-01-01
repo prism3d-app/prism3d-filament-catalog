@@ -1,11 +1,12 @@
--- The tables and indexes of catalog.sqlite, as application/vnd.burdick-dev.filament-catalog.v10
+-- The tables and indexes of catalog.sqlite, as application/vnd.prism3d.filament-catalog.v11
 -- (ADR 0018), in `sqlite3 catalog.sqlite .schema` form. catalog-publish copies only these tables,
 -- and refuses to publish a copy whose schema is not exactly this. Prism3D refuses any other schema,
 -- so a change here is a change to what every Prism3D reads: make it with the matching change to
--- crates/filament/src/catalog/schema.sql in burdick-dev/prism3d, and a new artifact type if it is
+-- crates/filament/src/catalog/schema.sql in prism3d-app/prism3d, and a new artifact type if it is
 -- not one Prism3D can read as it is.
 CREATE TABLE brands(id text primary key, name text not null, origin text, missing_since text);
 CREATE TABLE checks(source text primary key, checked_at text not null);
+CREATE TABLE color_abrasiveness( color_id text primary key, abrasive integer not null check(abrasive in (0, 1)), basis text not null check(basis in ('maker', 'database', 'rule')), source text, rule text, url text, quote text, check((basis = 'rule') = (rule is not null)), check((basis = 'rule') = (source is null)));
 CREATE TABLE color_aliases( alias text not null, color_id text not null, source text not null, missing_since text, primary key(alias));
 CREATE TABLE color_names( color_id text not null, locale text not null, name text not null, provenance text not null, url text, primary key(color_id, locale));
 CREATE TABLE color_swatches( color_id text not null, hex text not null, primary key(color_id));
