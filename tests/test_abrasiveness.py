@@ -12,6 +12,7 @@ import pytest
 from catalog.collect import Snapshots, collect
 from catalog.export.artifact import SCHEMA
 from catalog.merge.abrasiveness import RULE
+from catalog.merge.filament_types import placement
 from catalog.merge.model import AbrasiveStatement, Color
 from catalog.publish import publish
 from catalog.sources import MAKER, OFDB, OPENPRINTTAG
@@ -43,6 +44,14 @@ def test_the_fixture_prism3d_reads_is_what_the_catalog_works_out_and_fits_the_pu
     with closing(sqlite3.connect(":memory:")) as published:
         published.executescript("\n".join(SCHEMA) + sql)
         wanted = published.execute("select * from color_abrasiveness order by color_id").fetchall()
+        types = published.execute("select id, name, base, trait from types").fetchall()
+        # Prism3D refuses a catalog that names a type, or aliases a color, it does not hold.
+        lacking = published.execute(
+            "select type_id from filaments where type_id not in (select id from types)"
+            " union select color_id from color_aliases where color_id not in (select id from colors)"
+        ).fetchall()
+    assert set(types) <= {(type.id, type.name, type.base, type.trait) for type in placement().types()}
+    assert lacking == []
     db.executescript(sql)
     listed = {
         id: Color(id, OFDB, "", abrasive=SAID.get(id, []), abrasive_unclear=UNCLEAR.get(id, set()))

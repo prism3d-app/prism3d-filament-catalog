@@ -6,6 +6,11 @@ INSERT INTO sources(id, name, license, url, credit) VALUES
   ('ofdb', 'Open Filament Database', 'MIT', 'https://example.com', 'ofdb'),
   ('openprinttag', 'OpenPrintTag', 'MIT', 'https://example.com', 'openprinttag');
 INSERT INTO brands(id, name, origin) VALUES ('acme', 'Acme', 'ofdb');
+INSERT INTO types(id, name, base, trait) VALUES
+  ('pla', 'PLA', 'PLA', NULL),
+  ('matte-pla', 'Matte PLA', 'PLA', 'Matte'),
+  ('petg-cf', 'PETG-CF', 'PETG', 'CF'),
+  ('pa12', 'PA12', 'PA12', NULL);
 INSERT INTO filaments(id, brand_id, name, material, type_id, origin) VALUES
   ('plain', 'acme', 'Basic PLA', 'PLA', 'pla', 'ofdb'),
   ('fiber', 'acme', 'PETG-CF', 'PETG', 'petg-cf', 'ofdb'),
@@ -30,6 +35,8 @@ INSERT INTO colors(id, filament_id, name, traits, origin) VALUES
   ('unknown-disagree', 'special', 'Duel', '["abrasive"]', 'ofdb'),
   ('unknown-which-product', 'plain', 'Black', '[]', 'ofdb'),
   ('turned-off', 'plain', 'Blue', '[]', 'ofdb');
+-- Another source's id for a color finds the color's own answer.
+INSERT INTO color_aliases(alias, color_id, source) VALUES ('tag-armor', 'says-abrasive', 'openprinttag');
 INSERT INTO color_abrasiveness(color_id, abrasive, basis, source, rule, url, quote) VALUES
   ('says-abrasive', 1, 'database', 'ofdb', NULL, NULL, NULL),
   ('says-not-abrasive', 0, 'maker', 'maker', NULL, 'https://example.com/galaxy.pdf', 'Not abrasive to the nozzle'),
