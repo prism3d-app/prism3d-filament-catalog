@@ -99,7 +99,6 @@ REFUSING = [
     "https://cdn.shopify.com/s/files/1/0685/7578/9245/files/ANYCUBIC_TDS_ABS_V3.0.pdf?v=1757562279",
     "https://cdn.shopify.com/s/files/1/0698/1235/5357/files/ANYCUBIC_TDS_PETG_V3.0.pdf?v=1757584046",
     "https://media.sunlu.com/prod/20260326/9ecc53a5-f50a-4687-97fc-fab43b1db35b.pdf?filename=TDS",
-    "https://novtau.com/downloads/novtau-abs-cf-tds-v1.pdf",
     "https://amolen.com/products/pla-wood",
     "https://cdn.shopify.com/s/files/1/0685/9168/1815/files/SIDDAMENT_PLA_Datasheet_a648ea82-cfd4-4a84-b071-e15356a46dbf.pdf?v=1777571417",
 ]

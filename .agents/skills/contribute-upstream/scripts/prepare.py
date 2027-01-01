@@ -38,11 +38,9 @@ from entries import Sheet, entries_of, lacking, settings_of  # type: ignore[impo
 from ofd.enrich.verify import Fetcher, html_text, normalize, pdf_text  # type: ignore[import-not-found]
 from ofd.review.sustainability import verify_sourced  # type: ignore[import-not-found]
 from sources import FOUND, STORE, found_sheets, source_of  # type: ignore[import-not-found]
-from terms import honor  # type: ignore[import-not-found]
+from terms import AGENT, honor  # type: ignore[import-not-found]
 
 SNAPSHOT = "https://api.openfilamentdatabase.org/json/all.json.gz"
-#: How the catalog's own collect names itself (catalog.web).
-AGENT = {"User-Agent": "prism3d-filament-catalog (+https://github.com/prism3d-app/prism3d-filament-catalog)"}
 
 
 #: Why a result is left out where the database has the property already.
