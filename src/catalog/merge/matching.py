@@ -6,6 +6,7 @@ spellings alike, and without the words that say nothing about the product, such 
 """
 
 import re
+from collections.abc import Iterable
 
 Words = frozenset[str]
 
@@ -78,6 +79,33 @@ def words(parts: list[str], brand: str) -> Words:
     """The words of every part given, without ``brand``'s own words."""
     own = set(split(brand))
     return frozenset(word for part in parts for word in split(part) if word not in own)
+
+
+#: The fillers that make another product of the same plastic in the same color, each with the traits that
+#: say it. Names say them as ``fillers`` reads them.
+_FILLER_TRAITS = {
+    "carbon fiber": frozenset({"contains_carbon_fiber"}),
+    "glass fiber": frozenset({"contains_glass_fiber", "contains_glass"}),
+    "wood": frozenset({"contains_wood", "contains_pine"}),
+    "glow": frozenset({"glow", "glow_in_the_dark"}),
+}
+#: A word such as "cf", "cf15", "10cf" or "petgcf", and the same for glass.
+_FIBER_CODE = re.compile(r"(?:[a-z]*|\d+)(c|g)f\d*")
+_FIBER_KINDS = {"c": "carbon fiber", "g": "glass fiber"}
+
+
+def fillers(names: Words) -> frozenset[str]:
+    """The fillers a product's names say it holds: "ABS CF Black" carbon fiber, "ABS Black" none."""
+    found = {_FIBER_KINDS[code[1]] for word in names if (code := _FIBER_CODE.fullmatch(word))}
+    if names & {"fiber", "fibre"}:
+        found |= {f"{kind} fiber" for kind in ("carbon", "glass") if kind in names}
+    return frozenset(found | (names & {"wood", "glow"}))
+
+
+def filler_traits(traits: Iterable[str]) -> frozenset[str]:
+    """The same fillers, as a source's traits say them."""
+    said = set(traits)
+    return frozenset(filler for filler, named in _FILLER_TRAITS.items() if named & said)
 
 
 def _channels(hex: str) -> tuple[int, int, int] | None:

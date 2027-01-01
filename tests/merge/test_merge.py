@@ -1,6 +1,7 @@
 """The catalog merged from the Open Filament Database, OpenPrintTag and makers' data sheets (ADR 0016),
 from small copies of each: the cases Prism3D's merge was tested with."""
 
+import copy
 import json
 from dataclasses import replace
 from typing import Any
@@ -147,12 +148,19 @@ def test_a_color_the_open_filament_database_lacks_is_added_once_to_its_filament(
 
 
 def test_a_shorter_name_with_a_close_hex_is_the_same_color() -> None:
-    # The second record calls "Bright Red" just "Red".
+    # OpenPrintTag calls the Open Filament Database's "Sky Blue" just "Blue".
+    tag = copy.deepcopy(SKY_TAG)
+    tag["materials"][0]["name"] = "PLA Blue"
+    catalog = build(ofdb_feed.decode(with_elegoo_sky()), tag_feed.decode(tag), [])
+    blue = only_color(brand(catalog, "elegoo"))
+    assert (blue.id, blue.name) == ("elegoo-sky", "Sky Blue")
+    assert catalog.aliases["7a1d0c2e-0003-4000-8000-000000000001"] == (blue.id, OPENPRINTTAG)
+
+
+def test_two_names_one_source_gives_close_hexes_are_two_colors() -> None:
     tag = acme_tags([("acme-pla-bright-red", "PLA Bright Red", "#ff0000ff"), ("acme-pla-red", "PLA Red", "#ff0101ff")])
-    catalog = merged(tag, [])
-    red = only_color(brand(catalog, "acme"))
-    assert red.name == "Bright Red"
-    assert catalog.aliases[id("openprinttag:acme-pla-red")] == (red.id, OPENPRINTTAG)
+    (acme,) = brand(merged(tag, []), "acme")
+    assert sorted(color.name for color in acme.colors) == ["Bright Red", "Red"]
 
 
 def test_a_brand_only_another_source_has_is_added_with_its_filament() -> None:
@@ -211,7 +219,7 @@ def test_the_credit_names_every_source_the_data_came_from() -> None:
     assert "data sheets" not in alone
 
 
-SKY_TAG = {
+SKY_TAG: dict[str, Any] = {
     "brands": [{"slug": "elegoo", "name": "Elegoo"}],
     "materials": [
         {
@@ -333,20 +341,18 @@ def test_esun_is_named_as_the_maker_names_itself() -> None:
     assert found["brand-esun"] == "eSUN"
 
 
-def test_a_hex_one_record_gives_lets_a_later_sources_near_name_match() -> None:
-    # Acme's red is added without a hex; a second record of it gives one.
+def test_a_color_without_a_hex_takes_the_one_a_later_record_of_it_gives() -> None:
     tag = acme_tags(
         [
             ("acme-pla-red", "PLA Red", None),
             ("acme-pla-red-again", "PLA Red", "#ff0000ff"),
-            ("acme-pla-bright-red", "PLA Bright Red", "#ff0001ff"),
         ]
     )
     catalog = merged(tag, [])
     red = only_color(brand(catalog, "acme"))
     assert red.hex == "#FF0000"
     assert red.sources["hex"] == OPENPRINTTAG
-    assert catalog.aliases[id("openprinttag:acme-pla-bright-red")] == (red.id, OPENPRINTTAG)
+    assert catalog.aliases[id("openprinttag:acme-pla-red-again")] == (red.id, OPENPRINTTAG)
 
 
 def test_a_diameter_in_a_color_name_does_not_make_it_another_color() -> None:

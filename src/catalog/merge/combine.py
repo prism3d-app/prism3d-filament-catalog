@@ -25,6 +25,10 @@ class _Known:
     color: int
     words: Words
     hex: str | None
+    #: What its traits say it is filled with; its words may say more.
+    filled: frozenset[str] = frozenset()
+    #: The source that lists it.
+    origin: str = ""
 
 
 @dataclass
@@ -75,7 +79,9 @@ class _Index:
         filament = filaments[at]
         color = filament.colors[color_at]
         words = matching.words([filament.name, filament.material, color.name], filament.brand.name)
-        self.shelf(filament.brand).colors.append(_Known(at, color_at, words, color.hex))
+        self.shelf(filament.brand).colors.append(
+            _Known(at, color_at, words, color.hex, matching.filler_traits(color.traits), color.origin)
+        )
 
     def take(self, filaments: list[Filament], offer: Offer) -> bool:
         """Takes one offer in. Answers whether it gave the catalog anything."""
@@ -88,18 +94,20 @@ class _Index:
         at, color_at = found
         _give(filaments[at], color_at, offer)
         self._tell_filled(filaments[at], filaments[at].colors[color_at], offer)
-        # The offer can give a color its first hex; later offers are matched against it.
+        # The offer can give a color its first hex and traits; later offers are matched against them.
         for known in self.brands[key].colors:
             if (known.filament, known.color) == (at, color_at):
-                known.hex = filaments[at].colors[color_at].hex
+                color = filaments[at].colors[color_at]
+                known.hex, known.filled = color.hex, matching.filler_traits(color.traits)
                 break
         return True
 
     def _tell_filled(self, filament: Filament, color: Color, offer: Offer) -> None:
         """Marks the offer's source unclear about a color while its entries for it may be another
         product's. An offer is matched by the words and hex it shares, so a plain "ABS Black" can take in
-        both "ABS CF Black" and "ABS Black". A filled entry whose filler the color's names say too is the
-        color's own; one whose filler they lack may not be, nor one of several that are not all filled."""
+        both "ABS Kevlar Black" and "ABS Black"; only the common fillers are told apart before
+        (``_filled_alike``). A filled entry whose filler the color's names say too is the color's own; one
+        whose filler they lack may not be, nor one of several that are not all filled."""
         entries = self.entries.setdefault((color.id, offer.source), set())
         entries.add(_entry(filament, color, offer))
         if _OWN not in entries and (_OTHER in entries or {_FILLED, _PLAIN} <= entries):
@@ -119,12 +127,13 @@ class _Index:
 
     def _colors_for(self, shelf: _Shelf, offer: Offer) -> list[_Known]:
         """The brand's colors the offer can be: a support's are only those of the support its name
-        names, and no other filament's."""
+        names, and no other filament's; and a filled product's none that is not filled with the same."""
         home = self.support_of(shelf, offer) if supports.is_support(offer.material) else None
         return [
             known
             for known in shelf.colors
             if supports.holds(known.filament, home, self.materials[known.filament], offer.material)
+            and _filled_alike(known, offer)
         ]
 
     def add(self, filaments: list[Filament], key: str, offer: Offer) -> tuple[int, int] | None:
@@ -184,6 +193,13 @@ class _Index:
         return color_at
 
 
+def _filled_alike(known: _Known, offer: Offer) -> bool:
+    """Whether what either's names say it is filled with, the other's names or traits say too: "ABS CF
+    Black" is another product than "ABS Black", however close their words and hexes."""
+    ours, theirs = matching.fillers(known.words), matching.fillers(offer.words)
+    return ours <= theirs | matching.filler_traits(offer.color.traits) and theirs <= ours | known.filled
+
+
 #: What a source's entry is to the color it was matched to: a plain product; a filled one; a filled one
 #: whose filler the color's own names say too; or one whose filler they lack.
 _PLAIN, _FILLED, _OWN, _OTHER = "plain", "filled", "own", "other"
@@ -221,10 +237,12 @@ def _same(colors: list[_Known], offer: Offer) -> _Known | None:
 
 def _near(colors: list[_Known], offer: Offer) -> _Known | None:
     """Of the colors whose words are within the offer's, or the offer's within theirs, the closest
-    whose hex is close; the first listed among equals."""
+    whose hex is close; the first listed among equals. Never a color its own source added: two entries a
+    source names differently are two products, as "Matte Black" and "Black" are."""
     near = [
         (d, known)
         for known in colors
+        if known.origin != offer.source
         if known.words <= offer.words or offer.words <= known.words
         if (d := _distance(known, offer)) is not None and d < matching.CLOSE
     ]

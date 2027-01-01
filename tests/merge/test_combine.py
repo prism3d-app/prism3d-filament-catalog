@@ -1,7 +1,9 @@
 """The rules each step of combining an offer into the catalog keeps, apart from a whole merge."""
 
-from catalog.merge.combine import _Index, _Known, _near, _same, merge
-from catalog.merge.model import Brand, Filament
+import pytest
+
+from catalog.merge.combine import _filled_alike, _Index, _Known, _near, _same, merge
+from catalog.merge.model import Brand, Color, Filament
 from catalog.merge.offers import Facts, Offer, Shade
 
 ACME = Brand("brand-acme", "Acme", "ofdb")
@@ -50,3 +52,75 @@ def test_a_new_color_that_fits_no_filament_gets_one_named_for_its_product_or_is_
     assert [(each.name, each.brand) for each in filaments] == [("PETG", ACME), ("PLA", ACME)]
     nameless = offer({"red"}, material="", product="")
     assert merge(filaments, [nameless], [ACME]) == set()
+
+
+def entry(name: str, *traits: str) -> Offer:
+    """OpenPrintTag's black of a product, named in full."""
+    words = frozenset(name.lower().split())
+    return Offer(
+        "openprinttag",
+        name,
+        name,
+        "Acme",
+        "ABS",
+        "ABS",
+        name,
+        words,
+        "#101010",
+        Facts(),
+        Shade(traits=list(traits)),
+        [],
+    )
+
+
+def plain(*traits: str) -> Filament:
+    """The Open Filament Database's ABS, in black."""
+    return Filament(
+        "f", "ofdb", ACME, "ABS", "ABS", colors=[Color("c", "ofdb", "Black", "#101010", traits=list(traits))]
+    )
+
+
+@pytest.mark.parametrize("turned", [False, True])
+@pytest.mark.parametrize("filler", ["cf", "gf15", "carbon fiber", "glass fiber", "wood", "glow"])
+def test_a_filled_product_is_a_color_of_its_own_beside_the_plain_one_in_any_order(filler: str, turned: bool) -> None:
+    filament = plain()
+    entries = [entry(f"ABS {filler} Black", "abrasive"), entry("ABS Black", "recycled")]
+    merge([filament], entries[::-1] if turned else entries, [ACME])
+    assert [(color.id, color.traits) for color in filament.colors] == [
+        ("c", ["recycled"]),
+        (f"ABS {filler} Black", ["abrasive"]),
+    ]
+    assert set(filament.colors[0].aliases) == {"ABS Black"}
+
+
+@pytest.mark.parametrize(
+    ("color", "traits", "name", "tags", "alike"),
+    [
+        ({"abs", "cf", "black"}, [], "abs carbon fiber black", [], True),
+        ({"abs", "black"}, ["carbon fiber"], "abs cf black", [], True),
+        ({"abs", "glow", "green"}, [], "abs luminous green", ["glow_in_the_dark"], True),
+        ({"abs", "glow", "green"}, [], "abs green", [], False),
+        ({"abs", "cf", "black"}, [], "abs gf black", [], False),
+        ({"abs", "black"}, [], "ppgf black", [], False),
+        # "Carbon" alone can be the color.
+        ({"abs", "black"}, [], "abs carbon black", [], True),
+    ],
+)
+def test_a_filler_may_be_said_by_name_on_one_side_and_by_trait_on_the_other(
+    color: set[str], traits: list[str], name: str, tags: list[str], alike: bool
+) -> None:
+    ours = _Known(0, 0, frozenset(color), None, frozenset(traits))
+    assert _filled_alike(ours, entry(name, *tags)) is alike
+
+
+def test_two_entries_one_source_names_differently_stay_two_colors() -> None:
+    filaments: list[Filament] = []
+    merge(filaments, [entry("ABS Black"), entry("ABS Matte Black"), entry("ABS Black")], [ACME])
+    assert [color.name for filament in filaments for color in filament.colors] == ["Black", "Matte Black"]
+
+
+def test_a_hex_one_entry_gives_a_color_lets_a_later_near_name_match() -> None:
+    filament = Filament("f", "ofdb", ACME, "ABS", "ABS", colors=[Color("c", "ofdb", "Black")])
+    merge([filament], [entry("ABS Black"), entry("ABS Jet Black")], [ACME])
+    assert [color.id for color in filament.colors] == ["c"]
+    assert set(filament.colors[0].aliases) == {"ABS Black", "ABS Jet Black"}
