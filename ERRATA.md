@@ -10,7 +10,7 @@ Every value a maker's sheet states that the catalog held back, and why, one per 
 
 A filament with no color is not published, as a spool is matched to a color. It is published once a source lists one, so what is listed here is for that source: colors to add, or an entry to rename or merge.
 
-1357 values held back from 388 filaments' sheets: 56 failed a check, 14 doubted by its reader, 1287 excluded by a rule. 51 sheets held back whole, and 4 not fetched or read. 135 filaments with no colors.
+1357 values held back from 388 filaments' sheets: 56 failed a check, 14 doubted by its reader, 1287 excluded by a rule. 51 sheets held back whole, and 4 not fetched or read. 134 filaments with no colors.
 
 ## Summary
 
@@ -151,7 +151,7 @@ A filament with no color is not published, as a spool is matched to a color. It 
 | [Protopasta](#protopasta) | 34 | 0 | 0 | 34 | 16 | 0 | 0 |
 | [Prusament](#prusament) | 135 | 1 | 0 | 134 | 0 | 0 | 1 |
 | [Push Plastic](#push-plastic) | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
-| [Recreus](#recreus) | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
+| [Recreus](#recreus) | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | [REDLINE Filament](#redline-filament) | 0 | 0 | 0 | 0 | 0 | 0 | 2 |
 | [ROSA3D Filaments](#rosa3d-filaments) | 54 | 3 | 0 | 51 | 0 | 0 | 3 |
 | [SainSmart](#sainsmart) | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
@@ -4790,7 +4790,6 @@ From <https://cdn.shopify.com/s/files/1/0632/8614/9338/files/PLA_pro_Technical_D
 
 | Filament | Material | Listed by | Look at |
 |---|---|---|---|
-| PP | PP | `ofdb` | its brand has 2 other PP filaments with colors: it may repeat one |
 | TPE | TPE | `ofdb` | its brand has 1 other TPE filament with colors: it may repeat one |
 
 ### REDLINE Filament
